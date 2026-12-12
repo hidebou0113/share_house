@@ -3,99 +3,78 @@
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
+/*
+ * Design tokens. docs/design/ui-plan.md is the source of the values and of the contrast rules:
+ * - primary text only on surface (4.54); on primary-light use primary-hover (5.47).
+ * - text-secondary never on primary-light.
+ * - border is for separators only; input borders use border-strong (3.54).
+ */
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: 'Inter', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', ui-sans-serif, system-ui,
+        sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+
+    --color-background: #f8faf9;
+    --color-surface: #ffffff;
+    --color-primary: #39836a;
+    --color-primary-hover: #2d6b56;
+    --color-primary-light: #e7f2ec;
+    --color-border: #e2e8e4;
+    --color-border-strong: #7c8c83;
+    --color-text-primary: #1f2937;
+    --color-text-secondary: #64748b;
+    --color-danger: #b42318;
+    --color-danger-hover: #912018;
+    --color-danger-light: #fef3f2;
+    --color-warning: #b54708;
+    --color-warning-light: #fffaeb;
+    --color-info: #175cd3;
+    --color-info-light: #eff8ff;
+    --color-success: #2d6b56;
+    --color-success-light: #e7f2ec;
+
+    --radius-sm: 8px;
+    --radius-md: 10px;
+    --radius-lg: 12px;
+
+    --shadow-overlay: 0 8px 24px rgb(31 41 55 / 12%);
+
+    --default-transition-duration: 140ms;
 }
 
-:root {
-    color: #1f2937;
-    background: #f3f4f6;
-    font-family: var(--font-sans);
-    font-synthesis: none;
-    text-rendering: optimizeLegibility;
-}
+@layer base {
+    :root {
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+    }
 
-body {
-    margin: 0;
-    min-width: 320px;
-    min-height: 100vh;
-}
+    body {
+        margin: 0;
+        min-width: 320px;
+        min-height: 100vh;
+        background-color: var(--color-background);
+        color: var(--color-text-primary);
+        font-family: var(--font-sans);
+        font-size: 15px;
+        line-height: 1.7;
+    }
 
-#app {
-    min-height: 100vh;
-}
+    @media (min-width: 1024px) {
+        body {
+            font-size: 14px;
+        }
+    }
 
-.app-shell {
-    display: grid;
-    min-height: 100vh;
-    place-items: center;
-    padding: 2rem;
-}
+    #app {
+        min-height: 100vh;
+    }
 
-.app-card {
-    width: min(100%, 40rem);
-    padding: 3rem;
-    border: 1px solid #e5e7eb;
-    border-radius: 1rem;
-    background: #ffffff;
-    box-shadow: 0 1rem 2.5rem rgb(15 23 42 / 8%);
-}
-
-.app-label {
-    margin: 0 0 0.75rem;
-    color: #047857;
-    font-size: 0.875rem;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-}
-
-.app-title {
-    margin: 0;
-    color: #111827;
-    font-size: clamp(2rem, 7vw, 3.5rem);
-    line-height: 1.1;
-}
-
-.app-description {
-    margin: 1.5rem 0 0;
-    color: #4b5563;
-    font-size: 1.125rem;
-    line-height: 1.75;
-}
-
-.health-panel {
-    margin-top: 2rem;
-    padding-top: 2rem;
-    border-top: 1px solid #e5e7eb;
-}
-
-.health-title {
-    margin: 0;
-    color: #111827;
-    font-size: 1rem;
-    font-weight: 600;
-}
-
-.health-message {
-    margin: 0.75rem 0 0;
-    padding: 0.875rem 1rem;
-    border-radius: 0.625rem;
-    line-height: 1.5;
-}
-
-.health-message-loading {
-    color: #374151;
-    background: #f3f4f6;
-}
-
-.health-message-success {
-    color: #065f46;
-    background: #ecfdf5;
-}
-
-.health-message-error {
-    color: #991b1b;
-    background: #fef2f2;
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+        }
+    }
 }
