@@ -63,3 +63,20 @@ memberships change; only weeks without an assignment are decided later.
 | --- | --- |
 | `duty_assignments_week_start_monday_check` | `week_start_date` is a Monday. |
 | Unique `week_start_date` | One assignment per week. |
+
+## Joining and leaving
+
+`RotationMembershipService` changes memberships; the `rotation:join` and
+`rotation:leave` Artisan commands call it.
+
+- `join(user, week)` appends a resident at `MAX(position) + 1` from the given
+  Monday. It rejects administrators, a week before the move-in date, a resident
+  with a recorded move-out date, a resident who already has an open period, and a
+  period that starts before the previous one ends.
+- `leave(user, moveOutDate)` records `users.move_out_date` and closes the open
+  period with `ends_on` = the Monday after the move-out week, in one transaction.
+  The resident still takes part in the move-out week itself.
+- Both lock the user row first, so changes to one resident run one at a time.
+- Both reject a change that reaches a week whose duty is already confirmed
+  (a `duty_assignments` row on or after the affected Monday), so confirmed
+  assignments are never changed retroactively.
