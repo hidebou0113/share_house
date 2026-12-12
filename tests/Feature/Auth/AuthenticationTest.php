@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Auth;
 
-use App\Enums\UserRole;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -103,7 +102,6 @@ class AuthenticationTest extends TestCase
     public function test_me_ログイン済みの場合_公開してよい項目だけを返すこと(): void
     {
         $user = $this->createResident([
-            'role' => UserRole::Admin,
             'move_in_date' => '2026-01-05',
         ]);
 
@@ -119,7 +117,7 @@ class AuthenticationTest extends TestCase
                     'id' => $user->id,
                     'name' => $user->name,
                     'email' => $user->email,
-                    'role' => 'admin',
+                    'role' => 'resident',
                     'move_in_date' => '2026-01-05',
                     'move_out_date' => null,
                 ],

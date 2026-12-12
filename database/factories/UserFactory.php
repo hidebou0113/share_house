@@ -38,12 +38,14 @@ class UserFactory extends Factory
     }
 
     /**
-     * Indicate that the user has administrator permissions.
+     * Indicate that the user is an administrator account, which has no residency dates.
      */
     public function admin(): static
     {
         return $this->state(fn (array $attributes) => [
             'role' => UserRole::Admin,
+            'move_in_date' => null,
+            'move_out_date' => null,
         ]);
     }
 

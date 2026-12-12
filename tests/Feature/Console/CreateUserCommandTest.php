@@ -13,12 +13,12 @@ class CreateUserCommandTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_createUser_正しい入力の場合_パスワードを伏せて入力しユーザーを作成すること(): void
+    public function test_createUser_住人の情報を入力した場合_パスワードを伏せて入力し入居日を含めて作成すること(): void
     {
         $this->artisan('app:create-user')
-            ->expectsQuestion('Name', 'Admin Resident')
-            ->expectsQuestion('Email', 'ADMIN@EXAMPLE.COM')
-            ->expectsChoice('Role', 'admin', ['admin', 'resident'])
+            ->expectsQuestion('Name', 'Resident')
+            ->expectsQuestion('Email', 'RESIDENT@EXAMPLE.COM')
+            ->expectsChoice('Role', 'resident', ['admin', 'resident'])
             ->expectsQuestion('Move-in date (YYYY-MM-DD)', '2026-01-05')
             ->expectsQuestion('Password', 'a-secure-password')
             ->expectsQuestion('Confirm password', 'a-secure-password')
@@ -27,13 +27,46 @@ class CreateUserCommandTest extends TestCase
 
         $user = User::query()->sole();
 
-        $this->assertSame('Admin Resident', $user->name);
-        $this->assertSame('admin@example.com', $user->email);
-        $this->assertSame(UserRole::Admin, $user->role);
+        $this->assertSame('Resident', $user->name);
+        $this->assertSame('resident@example.com', $user->email);
+        $this->assertSame(UserRole::Resident, $user->role);
         $this->assertSame('2026-01-05', $user->move_in_date->toDateString());
         $this->assertNull($user->move_out_date);
         $this->assertTrue(Hash::check('a-secure-password', $user->password));
         $this->assertNotSame('a-secure-password', $user->password);
+    }
+
+    public function test_createUser_管理者の情報を入力した場合_入居日を聞かずに作成すること(): void
+    {
+        $this->artisan('app:create-user')
+            ->expectsQuestion('Name', 'Admin')
+            ->expectsQuestion('Email', 'admin@example.com')
+            ->expectsChoice('Role', 'admin', ['admin', 'resident'])
+            ->doesntExpectOutputToContain('Move-in date')
+            ->expectsQuestion('Password', 'a-secure-password')
+            ->expectsQuestion('Confirm password', 'a-secure-password')
+            ->expectsOutputToContain('User created successfully.')
+            ->assertSuccessful();
+
+        $user = User::query()->sole();
+
+        $this->assertSame(UserRole::Admin, $user->role);
+        $this->assertNull($user->move_in_date);
+        $this->assertNull($user->move_out_date);
+    }
+
+    public function test_createUser_住人で入居日が空の場合_ユーザーを作成しないこと(): void
+    {
+        $this->artisan('app:create-user')
+            ->expectsQuestion('Name', 'Resident')
+            ->expectsQuestion('Email', 'resident@example.com')
+            ->expectsChoice('Role', 'resident', ['admin', 'resident'])
+            ->expectsQuestion('Move-in date (YYYY-MM-DD)', '')
+            ->expectsQuestion('Password', 'a-secure-password')
+            ->expectsQuestion('Confirm password', 'a-secure-password')
+            ->assertFailed();
+
+        $this->assertDatabaseCount('users', 0);
     }
 
     public function test_createUser_登録済みのメールアドレスの場合_ユーザーを作成しないこと(): void

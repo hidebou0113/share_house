@@ -19,16 +19,16 @@ class UserModelTest extends TestCase
     public function test_save_役割と入居日・退去日を設定した場合_期待する型で保存されること(): void
     {
         $user = new User([
-            'name' => 'Admin Resident',
-            'email' => 'admin@example.com',
+            'name' => 'Resident',
+            'email' => 'resident@example.com',
             'password' => 'a-secure-password',
         ]);
-        $user->role = UserRole::Admin;
+        $user->role = UserRole::Resident;
         $user->move_in_date = '2026-01-05';
         $user->move_out_date = null;
         $user->save();
 
-        $this->assertSame(UserRole::Admin, $user->role);
+        $this->assertSame(UserRole::Resident, $user->role);
         $this->assertSame('2026-01-05', $user->move_in_date->toDateString());
         $this->assertNull($user->move_out_date);
         $this->assertTrue(Hash::check('a-secure-password', $user->password));
@@ -63,12 +63,13 @@ class UserModelTest extends TestCase
         ]);
     }
 
-    public function test_factory_admin状態を使った場合_入居日を持つ管理者を作成すること(): void
+    public function test_factory_admin状態を使った場合_入居日と退去日を持たない管理者を作成すること(): void
     {
         $user = User::factory()->admin()->create();
 
         $this->assertSame(UserRole::Admin, $user->role);
-        $this->assertNotNull($user->move_in_date);
+        $this->assertNull($user->move_in_date);
+        $this->assertNull($user->move_out_date);
     }
 
     public function test_role_定義にない値を保存した場合_DBが拒否すること(): void
@@ -92,13 +93,51 @@ class UserModelTest extends TestCase
         ]));
     }
 
-    public function test_moveInDate_指定しない場合_DBが拒否すること(): void
+    public function test_moveInDate_住人で指定しない場合_DBが拒否すること(): void
     {
         $this->expectException(QueryException::class);
 
         DB::table('users')->insert($this->userAttributes([
             'email' => 'missing-move-in@example.com',
             'move_in_date' => null,
+        ]));
+    }
+
+    public function test_moveInDate_管理者で指定しない場合_保存できること(): void
+    {
+        DB::table('users')->insert($this->userAttributes([
+            'email' => 'admin@example.com',
+            'role' => 'admin',
+            'move_in_date' => null,
+        ]));
+
+        $this->assertDatabaseHas('users', [
+            'email' => 'admin@example.com',
+            'move_in_date' => null,
+            'move_out_date' => null,
+        ]);
+    }
+
+    public function test_moveInDate_管理者に指定した場合_DBが拒否すること(): void
+    {
+        $this->expectException(QueryException::class);
+
+        DB::table('users')->insert($this->userAttributes([
+            'email' => 'admin@example.com',
+            'role' => 'admin',
+            'move_in_date' => '2026-01-05',
+        ]));
+    }
+
+    public function test_moveOutDate_管理者に指定した場合_DBが拒否すること(): void
+    {
+        $this->expectException(QueryException::class);
+
+        DB::table('users')->insert($this->userAttributes([
+            'email' => 'admin@example.com',
+            'role' => 'admin',
+            'move_in_date' => null,
+            'move_out_date' => '2026-01-31',
         ]));
     }
 
@@ -140,6 +179,23 @@ class UserModelTest extends TestCase
         ]);
 
         $this->assertTrue($user->isResidentOn(CarbonImmutable::parse('2030-01-01', 'Asia/Tokyo')));
+    }
+
+    public function test_isResidentOn_管理者の場合_falseを返すこと(): void
+    {
+        $user = User::factory()->admin()->make();
+
+        $this->assertFalse($user->isResidentOn(CarbonImmutable::parse('2026-01-05', 'Asia/Tokyo')));
+    }
+
+    public function test_isResidentOn_入居日がない場合_例外にならずfalseを返すこと(): void
+    {
+        $user = User::factory()->make([
+            'move_in_date' => null,
+            'move_out_date' => null,
+        ]);
+
+        $this->assertFalse($user->isResidentOn(CarbonImmutable::parse('2026-01-05', 'Asia/Tokyo')));
     }
 
     public function test_seed_DatabaseSeederを実行した場合_ユーザーを作成しないこと(): void

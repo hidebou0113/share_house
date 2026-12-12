@@ -37,9 +37,15 @@ class User extends Authenticatable
 
     /**
      * Determine whether the user is a resident on a Japanese calendar date.
+     *
+     * Administrator accounts are operators, not residents, so they are never residents.
      */
     public function isResidentOn(CarbonInterface $date): bool
     {
+        if ($this->role !== UserRole::Resident || $this->move_in_date === null) {
+            return false;
+        }
+
         $targetDate = $date->toDateString();
 
         return $this->move_in_date->toDateString() <= $targetDate
