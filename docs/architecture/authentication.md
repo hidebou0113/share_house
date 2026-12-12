@@ -42,7 +42,9 @@ boundaries are inclusive.
 
 Authentication answers "who is signed in?" The `auth:sanctum` middleware owns
 that decision, and `active.account` keeps only accounts that may still sign in.
-Authorization answers "what may this user do?" Gates decide it from `role`.
+Authorization answers "what may this user do?" Gates decide it: `admin` allows
+administrator accounts, and `resident` allows resident accounts that live in the
+house today (it checks residency itself, so it stays safe outside the group).
 Hiding an admin link in React is never treated as authorization.
 
 | Route | Middleware | Who may use it | Otherwise |

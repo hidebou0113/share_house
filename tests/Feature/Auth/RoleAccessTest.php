@@ -6,6 +6,7 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
@@ -84,6 +85,26 @@ class RoleAccessTest extends TestCase
     public function test_admin_未ログインの場合_401を返すこと(): void
     {
         $this->getJson('/api/admin/probe')->assertUnauthorized();
+    }
+
+    public function test_residentGate_退去日を過ぎた住人の場合_許可しないこと(): void
+    {
+        $user = User::factory()->create([
+            'move_in_date' => '2026-01-01',
+            'move_out_date' => '2026-11-30',
+        ]);
+
+        $this->assertFalse(Gate::forUser($user)->allows('resident'));
+    }
+
+    public function test_residentGate_入居中の住人の場合_許可すること(): void
+    {
+        $this->assertTrue(Gate::forUser($this->createResident())->allows('resident'));
+    }
+
+    public function test_residentGate_管理者の場合_許可しないこと(): void
+    {
+        $this->assertFalse(Gate::forUser($this->createAdmin())->allows('resident'));
     }
 
     private function logIn(User $user): void
