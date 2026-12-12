@@ -9,7 +9,7 @@ class ExampleTest extends TestCase
     /**
      * A basic test example.
      */
-    public function test_that_true_is_true(): void
+    public function test_example_trueを検証した場合_成功すること(): void
     {
         $this->assertTrue(true);
     }

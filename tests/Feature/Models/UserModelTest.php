@@ -16,7 +16,7 @@ class UserModelTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_user_stores_role_and_residency_dates_with_expected_casts(): void
+    public function test_save_役割と入居日・退去日を設定した場合_期待する型で保存されること(): void
     {
         $user = new User([
             'name' => 'Admin Resident',
@@ -34,7 +34,7 @@ class UserModelTest extends TestCase
         $this->assertTrue(Hash::check('a-secure-password', $user->password));
     }
 
-    public function test_role_defaults_to_resident_when_it_is_not_specified(): void
+    public function test_role_指定しない場合_residentになること(): void
     {
         $attributes = $this->userAttributes([
             'email' => 'existing@example.com',
@@ -50,7 +50,7 @@ class UserModelTest extends TestCase
         $this->assertNull($user->move_out_date);
     }
 
-    public function test_privileged_attributes_cannot_be_mass_assigned(): void
+    public function test_create_権限に関わる項目を一括代入した場合_例外になること(): void
     {
         $this->expectException(MassAssignmentException::class);
 
@@ -63,7 +63,7 @@ class UserModelTest extends TestCase
         ]);
     }
 
-    public function test_factory_can_create_an_admin_who_is_also_a_resident_account(): void
+    public function test_factory_admin状態を使った場合_入居日を持つ管理者を作成すること(): void
     {
         $user = User::factory()->admin()->create();
 
@@ -71,7 +71,7 @@ class UserModelTest extends TestCase
         $this->assertNotNull($user->move_in_date);
     }
 
-    public function test_database_rejects_an_unknown_role(): void
+    public function test_role_定義にない値を保存した場合_DBが拒否すること(): void
     {
         $this->expectException(QueryException::class);
 
@@ -81,7 +81,7 @@ class UserModelTest extends TestCase
         ]));
     }
 
-    public function test_database_rejects_a_move_out_date_before_the_move_in_date(): void
+    public function test_moveOutDate_入居日より前の場合_DBが拒否すること(): void
     {
         $this->expectException(QueryException::class);
 
@@ -92,7 +92,7 @@ class UserModelTest extends TestCase
         ]));
     }
 
-    public function test_database_requires_a_move_in_date(): void
+    public function test_moveInDate_指定しない場合_DBが拒否すること(): void
     {
         $this->expectException(QueryException::class);
 
@@ -102,7 +102,7 @@ class UserModelTest extends TestCase
         ]));
     }
 
-    public function test_php_and_mysql_role_definitions_are_consistent(): void
+    public function test_role_PHPとMySQLの定義を比べた場合_値が一致すること(): void
     {
         $column = DB::selectOne(
             <<<'SQL'
@@ -119,7 +119,7 @@ class UserModelTest extends TestCase
         $this->assertSame("enum('{$expectedValues}')", $column->column_type);
     }
 
-    public function test_residency_period_includes_both_move_in_and_move_out_dates(): void
+    public function test_isResidentOn_入居日と退去日の当日を含む場合_期間内だけtrueを返すこと(): void
     {
         $user = User::factory()->make([
             'move_in_date' => '2026-01-05',
@@ -132,7 +132,7 @@ class UserModelTest extends TestCase
         $this->assertFalse($user->isResidentOn(CarbonImmutable::parse('2026-02-01', 'Asia/Tokyo')));
     }
 
-    public function test_resident_without_a_move_out_date_remains_active(): void
+    public function test_isResidentOn_退去日がない場合_将来の日付でもtrueを返すこと(): void
     {
         $user = User::factory()->make([
             'move_in_date' => '2026-01-05',
@@ -142,7 +142,7 @@ class UserModelTest extends TestCase
         $this->assertTrue($user->isResidentOn(CarbonImmutable::parse('2030-01-01', 'Asia/Tokyo')));
     }
 
-    public function test_database_seeder_does_not_create_a_known_credential(): void
+    public function test_seed_DatabaseSeederを実行した場合_ユーザーを作成しないこと(): void
     {
         $this->seed();
 

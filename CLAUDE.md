@@ -25,6 +25,19 @@
 - Do not commit, push, merge, publish, deploy, or perform production operations unless a human explicitly requests that separate action.
 - This repository does not define a `/ship`-style autonomous flow.
 
+## Tests
+
+- Name PHPUnit test methods in Japanese as `test_対象_条件_期待する結果`, where `対象` is the method, endpoint, or command under test (for example `test_isResidentOn_退去日の翌日の場合_falseを返すこと`, `test_login_退去日の当日の場合_ログインできること`).
+- Name Vitest cases in Japanese as `it('条件の場合、期待する結果になること')`, grouped by `describe('コンポーネント名')`.
+- Each test checks one condition and one expected result.
+- These naming rules take precedence over naming advice in the `testing-best-practices` skill.
+- `pint.json` disables Pint's `php_unit_method_casing` rule so that it does not rewrite these names into snake_case. Keep it disabled.
+- Place tests according to the Laravel documentation (https://laravel.com/docs/13.x/testing):
+  - Pure logic that needs neither the application nor the database: `tests/Unit/`.
+  - Models (tables, constraints, scopes, casts, relationships): `tests/Feature/Models/`.
+  - HTTP endpoints and Artisan commands: `tests/Feature/`.
+  - React components and screens: Vitest next to the component.
+
 ## Commands
 
 - Discover authoritative commands from repository documentation, manifests, task runners, and CI configuration.
@@ -42,10 +55,6 @@ This application is a Laravel application running on PHP 8.5. Always use the API
 Before relying on a package's API, confirm its installed version:
 - PHP packages: run `vendor/bin/sail composer show --direct` to list direct dependencies with versions, or `vendor/bin/sail composer show <vendor/package>` for a single package.
 - JS packages: check `package.json` for the installed versions.
-
-## Skills Activation
-
-This project has domain-specific skills available in `**/skills/**`. You MUST activate the relevant skill whenever you work in that domain — don't wait until you're stuck.
 
 ## Conventions
 

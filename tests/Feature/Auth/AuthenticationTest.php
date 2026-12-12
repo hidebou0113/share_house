@@ -26,7 +26,7 @@ class AuthenticationTest extends TestCase
         ]);
     }
 
-    public function test_current_resident_can_log_in_with_a_normalized_email(): void
+    public function test_login_前後に空白がある大文字のメールアドレスの場合_正規化してログインできること(): void
     {
         $user = $this->createResident([
             'email' => 'resident@example.com',
@@ -40,7 +40,7 @@ class AuthenticationTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
-    public function test_login_failures_use_the_same_generic_response(): void
+    public function test_login_未登録・パスワード誤り・退去済み・入居前の場合_同じエラー応答を返すこと(): void
     {
         $currentUser = $this->createResident([
             'email' => 'current@example.com',
@@ -81,7 +81,7 @@ class AuthenticationTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_move_out_date_is_inclusive_for_login(): void
+    public function test_login_退去日の当日の場合_ログインできること(): void
     {
         $user = $this->createResident([
             'move_out_date' => '2026-12-01',
@@ -95,12 +95,12 @@ class AuthenticationTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
-    public function test_unauthenticated_user_cannot_get_current_user(): void
+    public function test_me_未ログインの場合_401を返すこと(): void
     {
         $this->getJson('/api/me')->assertUnauthorized();
     }
 
-    public function test_authenticated_user_can_get_only_the_public_user_fields(): void
+    public function test_me_ログイン済みの場合_公開してよい項目だけを返すこと(): void
     {
         $user = $this->createResident([
             'role' => UserRole::Admin,
@@ -126,7 +126,7 @@ class AuthenticationTest extends TestCase
             ]);
     }
 
-    public function test_logout_invalidates_the_authenticated_session(): void
+    public function test_logout_ログイン済みの場合_セッションを無効にすること(): void
     {
         $user = $this->createResident();
 
@@ -143,7 +143,7 @@ class AuthenticationTest extends TestCase
         $this->getJson('/api/me')->assertUnauthorized();
     }
 
-    public function test_existing_session_is_invalidated_after_the_user_moves_out(): void
+    public function test_me_ログイン中に退去日が過ぎた場合_401を返すこと(): void
     {
         $user = $this->createResident();
 
@@ -164,7 +164,7 @@ class AuthenticationTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_login_is_rate_limited(): void
+    public function test_login_5回失敗した後の場合_429を返すこと(): void
     {
         for ($attempt = 1; $attempt <= 5; $attempt++) {
             $this->postJson('/api/login', [
@@ -179,7 +179,7 @@ class AuthenticationTest extends TestCase
         ])->assertTooManyRequests();
     }
 
-    public function test_sanctum_exposes_the_csrf_cookie_endpoint(): void
+    public function test_csrfCookie_アクセスした場合_XSRFトークンのCookieを返すこと(): void
     {
         $this->get('/sanctum/csrf-cookie')
             ->assertNoContent()

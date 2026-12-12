@@ -13,7 +13,7 @@ class CreateUserCommandTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_it_creates_an_admin_resident_with_a_hidden_password_prompt(): void
+    public function test_createUser_正しい入力の場合_パスワードを伏せて入力しユーザーを作成すること(): void
     {
         $this->artisan('app:create-user')
             ->expectsQuestion('Name', 'Admin Resident')
@@ -36,7 +36,7 @@ class CreateUserCommandTest extends TestCase
         $this->assertNotSame('a-secure-password', $user->password);
     }
 
-    public function test_it_rejects_a_duplicate_email_without_creating_another_user(): void
+    public function test_createUser_登録済みのメールアドレスの場合_ユーザーを作成しないこと(): void
     {
         User::factory()->create([
             'email' => 'resident@example.com',
@@ -54,7 +54,7 @@ class CreateUserCommandTest extends TestCase
         $this->assertDatabaseCount('users', 1);
     }
 
-    public function test_it_rejects_an_invalid_move_in_date(): void
+    public function test_createUser_存在しない入居日の場合_ユーザーを作成しないこと(): void
     {
         $this->artisan('app:create-user')
             ->expectsQuestion('Name', 'Resident')
@@ -68,7 +68,7 @@ class CreateUserCommandTest extends TestCase
         $this->assertDatabaseCount('users', 0);
     }
 
-    public function test_it_rejects_a_short_or_unconfirmed_password(): void
+    public function test_createUser_短いパスワードや確認と一致しないパスワードの場合_ユーザーを作成しないこと(): void
     {
         $this->artisan('app:create-user')
             ->expectsQuestion('Name', 'Resident')
@@ -82,7 +82,7 @@ class CreateUserCommandTest extends TestCase
         $this->assertDatabaseCount('users', 0);
     }
 
-    public function test_password_is_not_available_as_a_command_argument_or_option(): void
+    public function test_createUser_コマンドの定義を確認した場合_パスワードを引数やオプションで受け取らないこと(): void
     {
         $definition = Artisan::all()['app:create-user']->getDefinition();
 
