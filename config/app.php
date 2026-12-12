@@ -69,6 +69,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Schedule Timezone
+    |--------------------------------------------------------------------------
+    |
+    | Stored timestamps stay in UTC, but the house runs on Japanese time, so
+    | scheduled tasks are defined in Asia/Tokyo.
+    |
+    */
+
+    'schedule_timezone' => 'Asia/Tokyo',
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Locale Configuration
     |--------------------------------------------------------------------------
     |

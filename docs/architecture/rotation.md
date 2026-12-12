@@ -124,3 +124,20 @@ failed or the server was down.
   inside `RotationLock` and a transaction; if a unique violation still occurs,
   the transaction is rolled back and the catch-up runs again (up to 3 times)
   from what the other process confirmed.
+
+## Collection days
+
+| Day | Garbage (`GarbageType`) |
+| --- | --- |
+| Tuesday | Burnable (`burnable`, 燃えるゴミ) |
+| Wednesday | Plastic (`plastic`, プラスチックゴミ) |
+| Friday | Burnable (`burnable`, 燃えるゴミ) |
+
+The days are fixed in `GarbageType::collectedOn()` until changing them is
+needed. The duty of a collection day belongs to the assignee of the
+Monday-based week that contains the day, so Tuesday, Wednesday and Friday of one
+week share one assignee.
+
+Dates are Japanese calendar dates. Stored timestamps stay in UTC
+(`app.timezone`), and scheduled tasks use `app.schedule_timezone`
+(`Asia/Tokyo`).
