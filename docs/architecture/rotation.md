@@ -87,3 +87,12 @@ memberships change; only weeks without an assignment are decided later.
 - Both reject a change that reaches a week whose duty is already confirmed
   (a `duty_assignments` row on or after the affected Monday), so confirmed
   assignments are never changed retroactively.
+
+## Starting the rotation
+
+The first confirmed week is registered explicitly with
+`rotation:start --week=YYYY-MM-DD --user=EMAIL` (`DutyRotation::start()`). The
+week must be a Monday, the resident must have a membership active in that week,
+and no assignment may exist yet. Every later week follows the rotation order
+from the latest confirmed assignment, so the start is the only assignment
+chosen by hand.
