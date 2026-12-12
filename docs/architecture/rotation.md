@@ -44,3 +44,22 @@ the reference point when deciding who comes after it in the rotation.
 MySQL has no exclusion constraint for overlapping date ranges. The unique open
 membership prevents the common overlap; the join and leave use cases also lock
 the user row and check that a new period starts after the previous one ends.
+
+## Weekly duty assignments
+
+`duty_assignments` stores the confirmed duty of each week as a fact.
+
+| Column | Meaning |
+| --- | --- |
+| `week_start_date` | The Monday of the week. Unique, so a week has at most one assignment. |
+| `rotation_membership_id` | The membership that holds the duty. The foreign key uses `RESTRICT`. |
+
+An assignment references the membership rather than the user, so the order
+position at the time of the duty stays known even after the resident leaves and
+returns with a new membership. Assignments are never recalculated when
+memberships change; only weeks without an assignment are decided later.
+
+| Constraint | Rule |
+| --- | --- |
+| `duty_assignments_week_start_monday_check` | `week_start_date` is a Monday. |
+| Unique `week_start_date` | One assignment per week. |
