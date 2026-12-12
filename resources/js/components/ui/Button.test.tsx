@@ -24,7 +24,8 @@ describe('Button', () => {
         button.focus();
 
         expect(button).toHaveFocus();
-        expect(button).toHaveClass('focus-visible:outline-2', 'focus-visible:outline-primary');
+        expect(button).toHaveClass('focus-visible:outline-2', 'focus-visible:outline-solid', 'focus-visible:outline-primary');
+        expect(button).not.toHaveClass('outline-none');
     });
 
     it('無効の場合、クリックしても処理が呼ばれないこと', () => {
@@ -47,9 +48,9 @@ describe('Button', () => {
         expect(screen.getByRole('button')).toHaveClass('disabled:opacity-50', 'disabled:cursor-not-allowed');
     });
 
-    it('dangerを指定した場合、danger色の背景になること', () => {
+    it('dangerを指定した場合、danger色の背景でホバーすると一段濃くなること', () => {
         render(<Button variant="danger">削除</Button>);
 
-        expect(screen.getByRole('button')).toHaveClass('bg-danger');
+        expect(screen.getByRole('button')).toHaveClass('bg-danger', 'hover:bg-danger-hover');
     });
 });

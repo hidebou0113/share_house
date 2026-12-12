@@ -7,6 +7,7 @@
 
         <title>シェアハウス管理</title>
 
+        @fonts
         @viteReactRefresh
         @vite(['resources/css/app.css', 'resources/js/app.tsx'])
     </head>

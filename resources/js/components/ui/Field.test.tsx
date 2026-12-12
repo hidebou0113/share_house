@@ -34,6 +34,7 @@ describe('Field', () => {
         expect(input).toHaveAttribute('aria-invalid', 'true');
         expect(input).toHaveAccessibleDescription('メールアドレスを入力してください');
         expect(input).toHaveClass('border-danger');
+        expect(input).not.toHaveClass('hover:border-text-secondary');
     });
 
     it('エラーがない場合、入力欄の枠はborder-strongになること', () => {
@@ -83,6 +84,17 @@ describe('Field', () => {
         );
 
         expect(screen.getByLabelText('役割')).toHaveValue('resident');
+    });
+
+    it('呼び出し側がidを渡した場合でも、ラベルと入力欄の結び付きを保つこと', () => {
+        render(
+            <Field label="名前" error="必須です">
+                {/* @ts-expect-error Field owns the id; this checks the runtime guard as well. */}
+                <Input id="name" />
+            </Field>,
+        );
+
+        expect(screen.getByLabelText('名前')).toHaveAccessibleDescription('必須です');
     });
 
     it('Fieldの外でInputを使った場合、エラーになること', () => {
