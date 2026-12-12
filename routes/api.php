@@ -22,7 +22,7 @@ Route::prefix('admin')->middleware('admin')->group(function () {
     // Endpoints for administrator accounts.
 });
 
-// Called by the LINE Platform, not by the SPA: no session or CSRF, authenticated by its signature.
+// Called by the LINE Platform, not by the SPA: no auth or CSRF token, authenticated by its signature.
 Route::post('/line/webhook', LineWebhookController::class)
     ->middleware(VerifyLineSignature::class)
     ->name('line.webhook');

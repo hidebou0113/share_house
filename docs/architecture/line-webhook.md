@@ -15,8 +15,10 @@ Platform.
 3. Compare with `hash_equals`. A missing header, a missing channel secret, or a
    mismatch returns 403 and the request is not processed.
 
-The route has no session and is excluded from CSRF validation
-(`bootstrap/app.php`), because LINE authenticates it with the signature. LINE
+The route does not use the session or authentication, and it is excluded from
+CSRF validation (`bootstrap/app.php`), because LINE authenticates it with the
+signature. No rate limit is set yet: LINE may send events in bursts, so a limit
+is added only once the expected volume is known. LINE
 does not publish its IP addresses, so the signature is the only check.
 
 ## Handling
