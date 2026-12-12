@@ -198,6 +198,33 @@ class UserModelTest extends TestCase
         $this->assertFalse($user->isResidentOn(CarbonImmutable::parse('2026-01-05', 'Asia/Tokyo')));
     }
 
+    public function test_canSignInOn_管理者の場合_trueを返すこと(): void
+    {
+        $user = User::factory()->admin()->make();
+
+        $this->assertTrue($user->canSignInOn(CarbonImmutable::parse('2026-01-05', 'Asia/Tokyo')));
+    }
+
+    public function test_canSignInOn_入居期間中の住人の場合_trueを返すこと(): void
+    {
+        $user = User::factory()->make([
+            'move_in_date' => '2026-01-05',
+            'move_out_date' => '2026-01-31',
+        ]);
+
+        $this->assertTrue($user->canSignInOn(CarbonImmutable::parse('2026-01-31', 'Asia/Tokyo')));
+    }
+
+    public function test_canSignInOn_退去日を過ぎた住人の場合_falseを返すこと(): void
+    {
+        $user = User::factory()->make([
+            'move_in_date' => '2026-01-05',
+            'move_out_date' => '2026-01-31',
+        ]);
+
+        $this->assertFalse($user->canSignInOn(CarbonImmutable::parse('2026-02-01', 'Asia/Tokyo')));
+    }
+
     public function test_seed_DatabaseSeederを実行した場合_ユーザーを作成しないこと(): void
     {
         $this->seed();
