@@ -11,7 +11,7 @@ function stubFetch() {
 }
 
 describe('ShareHouseApp', () => {
-    it('APIの応答を待っている間は読み込み中と表示する', () => {
+    it('APIの応答を待っている場合、読み込み中と表示すること', () => {
         const fetchMock = stubFetch();
 
         fetchMock.mockReturnValue(new Promise<Response>(() => undefined));
@@ -21,7 +21,7 @@ describe('ShareHouseApp', () => {
         expect(screen.getByRole('status')).toHaveTextContent('APIの状態を確認しています…');
     });
 
-    it('Health APIの成功時にstatus: okと表示する', async () => {
+    it('Health APIが成功した場合、status: okと表示すること', async () => {
         const fetchMock = stubFetch();
 
         fetchMock.mockResolvedValue({
@@ -45,7 +45,7 @@ describe('ShareHouseApp', () => {
         );
     });
 
-    it('Health APIとの通信失敗時に利用者向けエラーを表示する', async () => {
+    it('Health APIとの通信に失敗した場合、利用者向けのエラーを表示すること', async () => {
         const fetchMock = stubFetch();
 
         fetchMock.mockRejectedValue(new TypeError('Network request failed.'));

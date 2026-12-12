@@ -7,7 +7,7 @@ use Tests\TestCase;
 
 class ExampleTest extends TestCase
 {
-    public function test_the_application_returns_the_react_mount_point(): void
+    public function test_top_アクセスした場合_Reactの描画先を含むHTMLを返すこと(): void
     {
         $response = $this->get('/');
 
