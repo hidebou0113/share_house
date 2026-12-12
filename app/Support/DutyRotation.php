@@ -9,6 +9,7 @@ use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Decides who holds the garbage duty of each Monday-based week.
@@ -37,7 +38,7 @@ class DutyRotation
             throw new DutyAssignmentException('The week must start on a Monday.');
         }
 
-        if ($weekStart->toDateString() > $this->clock->today()->startOfWeek(CarbonInterface::MONDAY)->toDateString()) {
+        if ($weekStart->toDateString() > $this->currentWeek()->toDateString()) {
             throw new DutyAssignmentException('The week must not be later than the current week.');
         }
 
@@ -65,5 +66,113 @@ class DutyRotation
         } catch (UniqueConstraintViolationException) {
             throw new DutyAssignmentException('The rotation has already started.');
         }
+    }
+
+    /**
+     * Make sure the week has its confirmed duty, deciding every missing week up to it in order.
+     *
+     * Calling it again for the same week returns the same assignment. Weeks after the current
+     * week are never decided. Returns null when the rotation has not started or nobody takes
+     * part in the week.
+     *
+     * @throws DutyAssignmentException
+     * @throws RotationBusyException
+     */
+    public function ensureAssignmentFor(CarbonInterface $weekStart): ?DutyAssignment
+    {
+        $weekStart = CarbonImmutable::parse($weekStart->toDateString());
+
+        if (! $weekStart->isMonday()) {
+            throw new DutyAssignmentException('The week must start on a Monday.');
+        }
+
+        if ($weekStart->toDateString() > $this->currentWeek()->toDateString()) {
+            throw new DutyAssignmentException('The duty of a future week is not decided yet.');
+        }
+
+        try {
+            return $this->lock->run(fn (): ?DutyAssignment => DB::transaction(fn (): ?DutyAssignment => $this->fillWeeksThrough($weekStart)));
+        } catch (UniqueConstraintViolationException) {
+            // Another process confirmed the week first; its assignment is the answer.
+            return $this->findAssignment($weekStart);
+        }
+    }
+
+    /**
+     * Decide each week from the one after the latest confirmed week up to the given week.
+     */
+    private function fillWeeksThrough(CarbonImmutable $weekStart): ?DutyAssignment
+    {
+        $existing = $this->findAssignment($weekStart);
+
+        if ($existing !== null) {
+            return $existing;
+        }
+
+        $previous = DutyAssignment::query()
+            ->with('rotationMembership')
+            ->where('week_start_date', '<', $weekStart->toDateString())
+            ->latest('week_start_date')
+            ->first();
+
+        if ($previous === null) {
+            Log::warning('The garbage duty rotation has not started.', [
+                'week_start_date' => $weekStart->toDateString(),
+            ]);
+
+            return null;
+        }
+
+        $assignment = null;
+
+        for ($week = $previous->week_start_date->addWeek(); $week->lte($weekStart); $week = $week->addWeek()) {
+            $assignment = $this->assignWeek($week, $previous->rotationMembership->position);
+            $previous = $assignment ?? $previous;
+        }
+
+        return $assignment;
+    }
+
+    /**
+     * Confirm the duty of one week for the member after the given position.
+     */
+    private function assignWeek(CarbonImmutable $week, int $previousPosition): ?DutyAssignment
+    {
+        $members = RotationMembership::query()
+            ->activeInWeek($week)
+            ->orderBy('position')
+            ->get();
+
+        // The next member is the smallest position after the previous one, or the first one again.
+        $next = $members->first(fn (RotationMembership $member): bool => $member->position > $previousPosition)
+            ?? $members->first();
+
+        if ($next === null) {
+            Log::warning('Nobody takes part in the garbage duty rotation this week.', [
+                'week_start_date' => $week->toDateString(),
+            ]);
+
+            return null;
+        }
+
+        $assignment = new DutyAssignment;
+        $assignment->week_start_date = $week;
+        $assignment->rotationMembership()->associate($next);
+        $assignment->save();
+        $assignment->setRelation('rotationMembership', $next);
+
+        return $assignment;
+    }
+
+    private function findAssignment(CarbonImmutable $weekStart): ?DutyAssignment
+    {
+        return DutyAssignment::query()
+            ->where('week_start_date', $weekStart->toDateString())
+            ->first();
+    }
+
+    private function currentWeek(): CarbonImmutable
+    {
+        return $this->clock->today()->startOfWeek(CarbonInterface::MONDAY);
     }
 }
