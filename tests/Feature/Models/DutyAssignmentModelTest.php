@@ -28,6 +28,13 @@ class DutyAssignmentModelTest extends TestCase
         $this->assertTrue($membership->dutyAssignments->first()->is($assignment));
     }
 
+    public function test_factory_複数件をまとめて作成した場合_週が重複せず月曜になること(): void
+    {
+        $assignments = DutyAssignment::factory()->count(3)->create();
+
+        $this->assertCount(3, $assignments->map(fn (DutyAssignment $assignment): string => $assignment->fresh()->week_start_date->toDateString())->unique());
+    }
+
     public function test_weekStartDate_月曜以外の場合_DBが拒否すること(): void
     {
         $this->expectException(QueryException::class);
