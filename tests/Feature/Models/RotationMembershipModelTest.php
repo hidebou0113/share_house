@@ -16,10 +16,11 @@ class RotationMembershipModelTest extends TestCase
     public function test_casts_取得した場合_順番は整数で期間は日付になること(): void
     {
         $membership = RotationMembership::factory()->endedOn('2026-02-02')->create([
+            'position' => 3,
             'starts_on' => '2026-01-05',
         ])->fresh();
 
-        $this->assertSame(1, $membership->position);
+        $this->assertSame(3, $membership->position);
         $this->assertSame('2026-01-05', $membership->starts_on->toDateString());
         $this->assertSame('2026-02-02', $membership->ends_on->toDateString());
     }
@@ -31,6 +32,13 @@ class RotationMembershipModelTest extends TestCase
 
         $this->assertTrue($membership->user->is($user));
         $this->assertTrue($user->rotationMemberships->first()->is($membership));
+    }
+
+    public function test_factory_複数件をまとめて作成した場合_順番が重複しないこと(): void
+    {
+        $memberships = RotationMembership::factory()->count(3)->create();
+
+        $this->assertCount(3, $memberships->pluck('position')->unique());
     }
 
     public function test_startsOn_月曜以外の場合_DBが拒否すること(): void
