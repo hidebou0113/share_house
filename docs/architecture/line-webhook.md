@@ -1,0 +1,27 @@
+# LINE webhook
+
+`POST /api/line/webhook` (`line.webhook`) receives webhooks from the LINE
+Platform.
+
+## Signature verification
+
+`VerifyLineSignature` runs before anything reads the body, following
+[Verify webhook signature](https://developers.line.biz/en/docs/messaging-api/verify-webhook-signature/):
+
+1. Read `X-Line-Signature` and the channel secret
+   (`services.line.channel_secret`, from `LINE_CHANNEL_SECRET`).
+2. Compute `base64(HMAC-SHA256(channel secret, raw request body))` over the
+   exact bytes received. The body is not decoded or re-encoded first.
+3. Compare with `hash_equals`. A missing header, a missing channel secret, or a
+   mismatch returns 403 and the request is not processed.
+
+The route has no session and is excluded from CSRF validation
+(`bootstrap/app.php`), because LINE authenticates it with the signature. LINE
+does not publish its IP addresses, so the signature is the only check.
+
+## Handling
+
+A verified request returns 200, including the empty-`events` request sent by the
+Console's Verify button. Events are not handled yet; account linking adds that.
+The payload is never stored, and neither the channel secret nor the body is
+written to logs.

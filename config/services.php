@@ -14,6 +14,11 @@ return [
     |
     */
 
+    'line' => [
+        // Messaging API channel secret, used only to verify webhook signatures. Never log it.
+        'channel_secret' => env('LINE_CHANNEL_SECRET'),
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],
