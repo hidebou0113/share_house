@@ -37,6 +37,11 @@ class RotationAssignCommandTest extends TestCase
             ->assertSuccessful();
     }
 
+    public function test_scheduleTimezone_設定した場合_日本時間になっていること(): void
+    {
+        $this->assertSame('Asia/Tokyo', config('app.schedule_timezone'));
+    }
+
     public function test_schedule_登録した場合_日本時間で毎時5分に実行すること(): void
     {
         $event = collect($this->app->make(Schedule::class)->events())
