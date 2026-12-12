@@ -141,3 +141,17 @@ week share one assignee.
 Dates are Japanese calendar dates. Stored timestamps stay in UTC
 (`app.timezone`), and scheduled tasks use `app.schedule_timezone`
 (`Asia/Tokyo`).
+
+## Stopping a reminder
+
+`notification_skips` lists collection days on which no reminder is sent, for
+example when collection is suspended over the New Year holidays.
+
+| Column | Meaning |
+| --- | --- |
+| `collection_date` | The collection day. Unique, and a CHECK constraint (`notification_skips_collection_day_check`) allows only Tuesday, Wednesday and Friday. |
+| `reason` | Optional note shown to the operator. |
+
+`duty:skip {date} {--reason=}` registers a day and rejects a day that is not a
+collection day; `duty:unskip {date}` removes it. A skip only stops the reminder;
+the weekly assignment stays as it is.
