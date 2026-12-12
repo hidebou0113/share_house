@@ -18,10 +18,13 @@ use Illuminate\Support\Facades\DB;
  */
 class RotationMembershipService
 {
+    public function __construct(private readonly RotationLock $lock) {}
+
     /**
      * Add a resident to the end of the rotation order from the week starting on the given Monday.
      *
      * @throws RotationMembershipException
+     * @throws RotationBusyException
      */
     public function join(User $user, CarbonInterface $weekStart): RotationMembership
     {
@@ -29,7 +32,9 @@ class RotationMembershipService
         $this->ensureMonday($weekStart);
 
         try {
-            return DB::transaction(fn (): RotationMembership => $this->appendMembership($user, $weekStart));
+            return $this->lock->run(
+                fn (): RotationMembership => DB::transaction(fn (): RotationMembership => $this->appendMembership($user, $weekStart)),
+            );
         } catch (UniqueConstraintViolationException) {
             // Another join took the same position at the same time; nothing was saved.
             throw new RotationMembershipException('Another rotation change ran at the same time. Please try again.');
@@ -84,13 +89,14 @@ class RotationMembershipService
      * Record a resident's move-out date and end their rotation period from the following week.
      *
      * @throws RotationMembershipException
+     * @throws RotationBusyException
      */
     public function leave(User $user, CarbonInterface $moveOutDate): void
     {
         $moveOutDate = CarbonImmutable::parse($moveOutDate->toDateString());
         $endsOn = $moveOutDate->startOfWeek(CarbonInterface::MONDAY)->addWeek();
 
-        DB::transaction(function () use ($user, $moveOutDate, $endsOn): void {
+        $this->lock->run(fn () => DB::transaction(function () use ($user, $moveOutDate, $endsOn): void {
             $user = $this->lockUser($user);
 
             if ($user->role !== UserRole::Resident || $user->move_in_date === null) {
@@ -120,7 +126,7 @@ class RotationMembershipService
 
             $user->move_out_date = $moveOutDate;
             $user->save();
-        });
+        }));
     }
 
     /**

@@ -5,12 +5,20 @@ namespace Tests\Feature\Console;
 use App\Models\DutyAssignment;
 use App\Models\RotationMembership;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class RotationStartCommandTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->travelTo(CarbonImmutable::parse('2026-01-14 09:00:00', 'Asia/Tokyo'));
+    }
 
     public function test_rotationStart_参加中の住人と月曜を指定した場合_起点の担当を登録すること(): void
     {

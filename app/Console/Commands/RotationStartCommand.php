@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\User;
 use App\Support\DutyAssignmentException;
 use App\Support\DutyRotation;
+use App\Support\RotationBusyException;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Validator;
@@ -54,7 +55,7 @@ class RotationStartCommand extends Command
 
         try {
             $assignment = $rotation->start($user, CarbonImmutable::createFromFormat('!Y-m-d', $validated['week']));
-        } catch (DutyAssignmentException $exception) {
+        } catch (DutyAssignmentException|RotationBusyException $exception) {
             $this->components->error($exception->getMessage());
 
             return self::FAILURE;

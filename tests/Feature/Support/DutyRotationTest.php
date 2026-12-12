@@ -21,6 +21,7 @@ class DutyRotationTest extends TestCase
     {
         parent::setUp();
 
+        $this->travelTo(CarbonImmutable::parse('2026-01-14 09:00:00', 'Asia/Tokyo'));
         $this->rotation = $this->app->make(DutyRotation::class);
     }
 
@@ -41,6 +42,15 @@ class DutyRotationTest extends TestCase
         $this->expectException(DutyAssignmentException::class);
 
         $this->rotation->start($membership->user, CarbonImmutable::parse('2026-01-13'));
+    }
+
+    public function test_start_来週を指定した場合_拒否すること(): void
+    {
+        $membership = RotationMembership::factory()->create(['starts_on' => '2026-01-05']);
+
+        $this->expectException(DutyAssignmentException::class);
+
+        $this->rotation->start($membership->user, CarbonImmutable::parse('2026-01-19'));
     }
 
     public function test_start_その週に参加していない住人の場合_拒否すること(): void

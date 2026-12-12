@@ -15,12 +15,19 @@ use Illuminate\Support\Facades\DB;
  */
 class DutyRotation
 {
+    public function __construct(
+        private readonly RotationLock $lock,
+        private readonly JapanClock $clock,
+    ) {}
+
     /**
      * Register the first confirmed week of the rotation and its assignee.
      *
-     * Later weeks follow the rotation order from this assignment.
+     * Later weeks follow the rotation order from this assignment. The week may not be later than
+     * the current week, because a confirmed week blocks membership changes up to it.
      *
      * @throws DutyAssignmentException
+     * @throws RotationBusyException
      */
     public function start(User $user, CarbonInterface $weekStart): DutyAssignment
     {
@@ -30,9 +37,13 @@ class DutyRotation
             throw new DutyAssignmentException('The week must start on a Monday.');
         }
 
+        if ($weekStart->toDateString() > $this->clock->today()->startOfWeek(CarbonInterface::MONDAY)->toDateString()) {
+            throw new DutyAssignmentException('The week must not be later than the current week.');
+        }
+
         try {
-            return DB::transaction(function () use ($user, $weekStart): DutyAssignment {
-                if (DutyAssignment::query()->lockForUpdate()->exists()) {
+            return $this->lock->run(fn (): DutyAssignment => DB::transaction(function () use ($user, $weekStart): DutyAssignment {
+                if (DutyAssignment::query()->exists()) {
                     throw new DutyAssignmentException('The rotation has already started.');
                 }
 
@@ -50,7 +61,7 @@ class DutyRotation
                 $assignment->save();
 
                 return $assignment;
-            });
+            }));
         } catch (UniqueConstraintViolationException) {
             throw new DutyAssignmentException('The rotation has already started.');
         }
