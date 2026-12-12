@@ -24,7 +24,7 @@ class AuthenticatedSessionController extends Controller
 
         $user = $request->user();
 
-        if (! $user instanceof User || ! $user->isResidentOn($clock->today())) {
+        if (! $user instanceof User || ! $user->canSignInOn($clock->today())) {
             Auth::guard('web')->logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();

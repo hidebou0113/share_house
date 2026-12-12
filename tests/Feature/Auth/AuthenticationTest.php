@@ -94,6 +94,38 @@ class AuthenticationTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
+    public function test_login_管理者の場合_入居日がなくてもログインできること(): void
+    {
+        $admin = User::factory()->admin()->create([
+            'password' => self::PASSWORD,
+        ]);
+
+        $this->postJson('/api/login', [
+            'email' => $admin->email,
+            'password' => self::PASSWORD,
+        ])->assertNoContent();
+
+        $this->assertAuthenticatedAs($admin);
+    }
+
+    public function test_me_管理者がログイン済みの場合_入居日と退去日をnullで返すこと(): void
+    {
+        $admin = User::factory()->admin()->create([
+            'password' => self::PASSWORD,
+        ]);
+
+        $this->postJson('/api/login', [
+            'email' => $admin->email,
+            'password' => self::PASSWORD,
+        ])->assertNoContent();
+
+        $this->getJson('/api/me')
+            ->assertOk()
+            ->assertJsonPath('data.role', 'admin')
+            ->assertJsonPath('data.move_in_date', null)
+            ->assertJsonPath('data.move_out_date', null);
+    }
+
     public function test_me_未ログインの場合_401を返すこと(): void
     {
         $this->getJson('/api/me')->assertUnauthorized();

@@ -36,6 +36,24 @@ class User extends Authenticatable
     }
 
     /**
+     * Determine whether the user is an administrator account.
+     */
+    public function isAdmin(): bool
+    {
+        return $this->role === UserRole::Admin;
+    }
+
+    /**
+     * Determine whether the account may sign in on a Japanese calendar date.
+     *
+     * Administrator accounts may always sign in. Resident accounts may sign in only while resident.
+     */
+    public function canSignInOn(CarbonInterface $date): bool
+    {
+        return $this->isAdmin() || $this->isResidentOn($date);
+    }
+
+    /**
      * Determine whether the user is a resident on a Japanese calendar date.
      *
      * Administrator accounts are operators, not residents, so they are never residents.

@@ -1,0 +1,112 @@
+<?php
+
+namespace Tests\Feature\Auth;
+
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Route;
+use Tests\TestCase;
+
+class RoleAccessTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const PASSWORD = 'correct-password';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->travelTo(CarbonImmutable::parse('2026-12-01 00:30:00', 'Asia/Tokyo'));
+        $this->withHeaders([
+            'Accept' => 'application/json',
+            'Referer' => config('app.url').'/',
+        ]);
+
+        // Probe routes use the same middleware groups as the real resident and admin APIs.
+        Route::middleware(['api', 'resident'])->get('/api/resident/probe', fn () => response()->noContent());
+        Route::middleware(['api', 'admin'])->get('/api/admin/probe', fn () => response()->noContent());
+    }
+
+    public function test_resident_入居中の住人の場合_利用できること(): void
+    {
+        $this->logIn($this->createResident());
+
+        $this->getJson('/api/resident/probe')->assertNoContent();
+    }
+
+    public function test_resident_管理者の場合_403を返しログアウトしないこと(): void
+    {
+        $admin = $this->createAdmin();
+        $this->logIn($admin);
+
+        $this->getJson('/api/resident/probe')->assertForbidden();
+
+        Auth::forgetGuards();
+
+        $this->getJson('/api/me')->assertOk();
+    }
+
+    public function test_resident_未ログインの場合_401を返すこと(): void
+    {
+        $this->getJson('/api/resident/probe')->assertUnauthorized();
+    }
+
+    public function test_resident_ログイン中に退去日が過ぎた場合_401を返すこと(): void
+    {
+        $user = $this->createResident();
+        $this->logIn($user);
+
+        $user->move_out_date = '2026-11-30';
+        $user->save();
+
+        Auth::forgetGuards();
+
+        $this->getJson('/api/resident/probe')->assertUnauthorized();
+    }
+
+    public function test_admin_管理者の場合_利用できること(): void
+    {
+        $this->logIn($this->createAdmin());
+
+        $this->getJson('/api/admin/probe')->assertNoContent();
+    }
+
+    public function test_admin_住人の場合_403を返すこと(): void
+    {
+        $this->logIn($this->createResident());
+
+        $this->getJson('/api/admin/probe')->assertForbidden();
+    }
+
+    public function test_admin_未ログインの場合_401を返すこと(): void
+    {
+        $this->getJson('/api/admin/probe')->assertUnauthorized();
+    }
+
+    private function logIn(User $user): void
+    {
+        $this->postJson('/api/login', [
+            'email' => $user->email,
+            'password' => self::PASSWORD,
+        ])->assertNoContent();
+    }
+
+    private function createResident(): User
+    {
+        return User::factory()->create([
+            'password' => self::PASSWORD,
+            'move_in_date' => '2026-01-01',
+            'move_out_date' => null,
+        ]);
+    }
+
+    private function createAdmin(): User
+    {
+        return User::factory()->admin()->create([
+            'password' => self::PASSWORD,
+        ]);
+    }
+}

@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Middleware\EnsureCurrentResident;
+use App\Http\Middleware\EnsureActiveAccount;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -16,7 +16,17 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->statefulApi();
         $middleware->alias([
-            'current.resident' => EnsureCurrentResident::class,
+            'active.account' => EnsureActiveAccount::class,
+        ]);
+        $middleware->group('resident', [
+            'auth:sanctum',
+            'active.account',
+            'can:resident',
+        ]);
+        $middleware->group('admin', [
+            'auth:sanctum',
+            'active.account',
+            'can:admin',
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

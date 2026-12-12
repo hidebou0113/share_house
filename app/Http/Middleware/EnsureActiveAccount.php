@@ -10,18 +10,18 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
-class EnsureCurrentResident
+class EnsureActiveAccount
 {
     public function __construct(private readonly JapanClock $clock) {}
 
     /**
-     * Handle an incoming request.
+     * Log out an account that may no longer sign in, such as a resident who has moved out.
      */
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
 
-        if ($user instanceof User && $user->isResidentOn($this->clock->today())) {
+        if ($user instanceof User && $user->canSignInOn($this->clock->today())) {
             return $next($request);
         }
 

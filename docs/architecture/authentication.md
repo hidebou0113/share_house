@@ -17,7 +17,7 @@ application.
 | --- | --- | --- |
 | GET | `/sanctum/csrf-cookie` | Initialize CSRF protection for the SPA |
 | POST | `/api/login` | Validate credentials and create a session |
-| GET | `/api/me` | Return the current resident's public account fields |
+| GET | `/api/me` | Return the signed-in account's public fields (residents and administrators) |
 | POST | `/api/logout` | Invalidate the authenticated session |
 
 ## Login flow
@@ -27,26 +27,34 @@ application.
 3. `LoginRequest` trims and lowercases the email, then validates both inputs.
 4. Laravel's `web` guard verifies the password hash.
 5. `JapanClock` supplies today's Japanese calendar date and
-   `User::isResidentOn()` verifies that the account is currently resident.
+   `User::canSignInOn()` verifies that the account may sign in: an administrator
+   account always may, and a resident account may only while it is resident.
 6. Laravel regenerates the session ID to prevent session fixation.
 7. Every invalid email, password, future move-in, or completed move-out returns
    the same validation response so the API does not reveal account state.
 
-When an account ceases to be resident after login, `EnsureCurrentResident`
-logs it out, invalidates its session, and returns HTTP 401 on its next protected
-request. The move-out date itself remains an allowed day because residency date
+When a resident account ceases to be resident after login, `EnsureActiveAccount`
+(`active.account`) logs it out, invalidates its session, and returns HTTP 401 on
+its next protected request. The move-out date itself remains an allowed day because residency date
 boundaries are inclusive.
 
 ## Authentication and authorization
 
 Authentication answers "who is signed in?" The `auth:sanctum` middleware owns
-that decision. Authorization answers "what may this user do?" The returned
-`role` will later support administrator Gates, Policies, or middleware, but
-hiding an admin link in React will never be treated as authorization.
+that decision, and `active.account` keeps only accounts that may still sign in.
+Authorization answers "what may this user do?" Gates decide it from `role`.
+Hiding an admin link in React is never treated as authorization.
 
-The future `/admin` screen and the resident screen may have separate visual
-entry points while sharing this one session-authentication system. Every admin
-API must still enforce the administrator role in Laravel.
+| Route | Middleware | Who may use it | Otherwise |
+| --- | --- | --- | --- |
+| `/api/me` | `auth:sanctum`, `active.account` | Any account that may sign in | 401 |
+| `/api/resident/*` | `resident` group: `auth:sanctum`, `active.account`, `can:resident` | Resident accounts that currently live in the house | 401 when signed out or moved out, 403 for administrators |
+| `/api/admin/*` | `admin` group: `auth:sanctum`, `active.account`, `can:admin` | Administrator accounts | 401 when signed out, 403 for residents |
+
+A failed role check returns 403 and keeps the session, because the account is
+still valid; only an account that may no longer sign in is logged out. The
+`/admin` screen and the resident screen share this one session-authentication
+system, and every API enforces its role in Laravel.
 
 ## Production settings
 
