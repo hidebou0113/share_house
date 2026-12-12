@@ -100,3 +100,27 @@ week (a confirmed week blocks membership changes up to it, so a mistyped future
 week would block every join and move-out). Every later week follows the rotation order
 from the latest confirmed assignment, so the start is the only assignment
 chosen by hand.
+
+## Deciding the next assignee
+
+`DutyRotation::ensureAssignmentFor(week)` confirms the duty of a week. The
+`rotation:assign` command calls it for the current week, and the scheduler runs
+the command every hour at minute 5 in `Asia/Tokyo`. The first run on Monday
+confirms the new week; the later runs change nothing, but retry soon when a run
+failed or the server was down.
+
+- The next assignee is the member active in that week with the smallest
+  `position` greater than the previous week's assignee, or the member with the
+  smallest `position` when none is greater.
+- The previous assignee's `position` is used even if they have left, so the
+  order continues from where it was.
+- Missing weeks are decided one at a time from the week after the latest
+  confirmed week, so a missed Monday run is caught up in order.
+- A week with no active member gets no assignment and a warning is logged; the
+  following weeks continue from the last confirmed assignee.
+- Weeks after the current week are never decided. A forecast of upcoming weeks
+  is calculated without saving it (phase 3 dashboard).
+- Calling it again for a confirmed week returns the same assignment. It runs
+  inside `RotationLock` and a transaction; if a unique violation still occurs,
+  the transaction is rolled back and the catch-up runs again (up to 3 times)
+  from what the other process confirmed.
