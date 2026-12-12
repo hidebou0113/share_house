@@ -80,10 +80,23 @@ memberships change; only weeks without an assignment are decided later.
   The resident still takes part in the move-out week itself.
   An open period that would only start after that Monday never takes effect and
   no duty can refer to it, so it is deleted instead of closed.
-- Two joins at the same moment may read the same `MAX(position)`. The unique
-  index rejects the second insert, and the service reports it as a rule error so
-  the operator can run the command again.
+- Every change to the rotation (join, leave, start, and later the weekly
+  assignment) runs inside one cache lock, `RotationLock` (`duty-rotation`), so
+  a membership cannot change between reading it and confirming a week. A change
+  that waits more than 10 seconds for the lock fails with a retryable error.
+  The unique indexes stay as a last line of defence.
 - Both lock the user row first, so changes to one resident run one at a time.
 - Both reject a change that reaches a week whose duty is already confirmed
   (a `duty_assignments` row on or after the affected Monday), so confirmed
   assignments are never changed retroactively.
+
+## Starting the rotation
+
+The first confirmed week is registered explicitly with
+`rotation:start --week=YYYY-MM-DD --user=EMAIL` (`DutyRotation::start()`). The
+week must be a Monday, the resident must have a membership active in that week,
+no assignment may exist yet, and the week may not be later than the current
+week (a confirmed week blocks membership changes up to it, so a mistyped future
+week would block every join and move-out). Every later week follows the rotation order
+from the latest confirmed assignment, so the start is the only assignment
+chosen by hand.

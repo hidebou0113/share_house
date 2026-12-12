@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\User;
+use App\Support\RotationBusyException;
 use App\Support\RotationMembershipException;
 use App\Support\RotationMembershipService;
 use Carbon\CarbonImmutable;
@@ -54,7 +55,7 @@ class RotationJoinCommand extends Command
 
         try {
             $membership = $service->join($user, CarbonImmutable::createFromFormat('!Y-m-d', $validated['week']));
-        } catch (RotationMembershipException $exception) {
+        } catch (RotationMembershipException|RotationBusyException $exception) {
             $this->components->error($exception->getMessage());
 
             return self::FAILURE;
