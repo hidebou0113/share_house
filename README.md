@@ -203,6 +203,15 @@ CIでは、バックエンドとフロントエンドを別々のジョブとし
 
 表の`sail`は`./vendor/bin/sail`の省略表記です。
 
+依存パッケージの脆弱性チェックは、PRごとのCIとは別のワークフロー（`.github/workflows/dependency-audit.yml`）で、毎週月曜9時（日本時間）に実行されます。GitHubのActionsタブから手動でも実行できます。脆弱性が見つかるとワークフローが失敗し、GitHubから通知が届きます。
+
+| 確認内容 | ローカル（Sail） | GitHub Actions（週1回・手動） |
+| --- | --- | --- |
+| PHP依存関係の脆弱性 | `sail composer audit --locked` | `composer audit --locked` |
+| npm依存関係の脆弱性 | `sail npm audit` | `npm audit` |
+
+公開リポジトリでは、60日間リポジトリに更新がないとGitHubが定期実行を自動で停止します。停止した場合はActionsタブから再度有効にします。
+
 ## 主なディレクトリ
 
 | パス | 役割 |
