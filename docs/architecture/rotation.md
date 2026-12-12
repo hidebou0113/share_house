@@ -1,0 +1,46 @@
+# Garbage duty rotation design
+
+## Residency and rotation participation are separate
+
+Living in the house (`users.move_in_date` / `move_out_date`) and taking part in
+the garbage duty rotation are different facts. Rotation participation is stored
+in `rotation_memberships`, one row per participation period of a resident.
+
+## Membership periods
+
+| Column | Meaning |
+| --- | --- |
+| `user_id` | The resident. The foreign key uses `RESTRICT`; users are never deleted, so the duty history keeps its member. |
+| `position` | The place in the rotation order. It is unique and never reused. |
+| `starts_on` | The Monday of the first week in which the member takes part. |
+| `ends_on` | The Monday of the first week in which the member no longer takes part, or `NULL` while still participating. |
+
+Periods are half-open on Monday-based weeks: a membership is active in a week
+when `starts_on <= week` and (`ends_on IS NULL` or `ends_on > week`). Because
+both dates are Mondays, "which members take part in this week" is a simple
+comparison against the week's Monday. `RotationMembership::activeInWeek()`
+implements this rule.
+
+A membership is closed by setting `ends_on`; it is never deleted, so past duty
+assignments keep pointing at the membership that held them.
+
+## Positions are never reused
+
+A new or returning member is appended with `MAX(position) + 1`. A returning
+resident gets a new membership and a new position instead of their old one.
+Keeping old positions untouched means a closed membership can still be used as
+the reference point when deciding who comes after it in the rotation.
+
+## Database constraints
+
+| Constraint | Rule |
+| --- | --- |
+| `rotation_memberships_starts_on_monday_check` | `starts_on` is a Monday. |
+| `rotation_memberships_ends_on_monday_check` | `ends_on` is `NULL` or a Monday. |
+| `rotation_memberships_period_check` | `ends_on` is `NULL` or later than `starts_on`. |
+| Unique `position` | A position belongs to one membership only. |
+| Unique `open_user_id` | A virtual column holding `user_id` while `ends_on IS NULL`, so each resident has at most one open membership. |
+
+MySQL has no exclusion constraint for overlapping date ranges. The unique open
+membership prevents the common overlap; the join and leave use cases also lock
+the user row and check that a new period starts after the previous one ends.
