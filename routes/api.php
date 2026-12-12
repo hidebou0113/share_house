@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Auth\CurrentUserController;
+use App\Http\Controllers\Line\LineWebhookController;
+use App\Http\Middleware\VerifyLineSignature;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', function () {
@@ -19,3 +21,8 @@ Route::prefix('resident')->middleware('resident')->group(function () {
 Route::prefix('admin')->middleware('admin')->group(function () {
     // Endpoints for administrator accounts.
 });
+
+// Called by the LINE Platform, not by the SPA: no auth or CSRF token, authenticated by its signature.
+Route::post('/line/webhook', LineWebhookController::class)
+    ->middleware(VerifyLineSignature::class)
+    ->name('line.webhook');

@@ -15,6 +15,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->statefulApi();
+        // The LINE Platform authenticates the webhook with its signature, not with a CSRF token.
+        $middleware->validateCsrfTokens(except: ['api/line/webhook']);
         $middleware->alias([
             'active.account' => EnsureActiveAccount::class,
         ]);
