@@ -155,3 +155,12 @@ example when collection is suspended over the New Year holidays.
 `duty:skip {date} {--reason=}` registers a day and rejects a day that is not a
 collection day; `duty:unskip {date}` removes it. A skip only stops the reminder;
 the weekly assignment stays as it is.
+
+## Checking the reminder (dry run)
+
+`duty:notify --dry-run` shows the reminder for tomorrow in Japanese time: the
+collection date, the garbage type, the assignee of the week that contains the
+date, and whether the day is stopped. It reads stored facts only
+(`DutyReminderPlanner`) and never confirms a week, so an unconfirmed week is
+shown as not confirmed. Sending through LINE is added later; until then the
+command refuses to run without `--dry-run`.
