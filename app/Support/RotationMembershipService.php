@@ -8,6 +8,7 @@ use App\Models\RotationMembership;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -27,43 +28,56 @@ class RotationMembershipService
         $weekStart = CarbonImmutable::parse($weekStart->toDateString());
         $this->ensureMonday($weekStart);
 
-        return DB::transaction(function () use ($user, $weekStart): RotationMembership {
-            $user = $this->lockUser($user);
+        try {
+            return DB::transaction(fn (): RotationMembership => $this->appendMembership($user, $weekStart));
+        } catch (UniqueConstraintViolationException) {
+            // Another join took the same position at the same time; nothing was saved.
+            throw new RotationMembershipException('Another rotation change ran at the same time. Please try again.');
+        }
+    }
 
-            if ($user->role !== UserRole::Resident || $user->move_in_date === null) {
-                throw new RotationMembershipException('Only resident accounts can join the rotation.');
-            }
+    /**
+     * Check the join rules and append the membership inside the caller's transaction.
+     *
+     * @throws RotationMembershipException
+     */
+    private function appendMembership(User $user, CarbonImmutable $weekStart): RotationMembership
+    {
+        $user = $this->lockUser($user);
 
-            if ($weekStart->lt($user->move_in_date)) {
-                throw new RotationMembershipException('The rotation week must not start before the move-in date.');
-            }
+        if ($user->role !== UserRole::Resident || $user->move_in_date === null) {
+            throw new RotationMembershipException('Only resident accounts can join the rotation.');
+        }
 
-            // An open period would outlive the move-out, so a resident who is moving out cannot join.
-            if ($user->move_out_date !== null) {
-                throw new RotationMembershipException('A resident with a move-out date cannot join the rotation.');
-            }
+        if ($weekStart->lt($user->move_in_date)) {
+            throw new RotationMembershipException('The rotation week must not start before the move-in date.');
+        }
 
-            $memberships = $user->rotationMemberships()->get();
+        // An open period would outlive the move-out, so a resident who is moving out cannot join.
+        if ($user->move_out_date !== null) {
+            throw new RotationMembershipException('A resident with a move-out date cannot join the rotation.');
+        }
 
-            if ($memberships->contains(fn (RotationMembership $membership): bool => $membership->ends_on === null)) {
-                throw new RotationMembershipException('The resident is already in the rotation.');
-            }
+        $memberships = $user->rotationMemberships()->get();
 
-            if ($memberships->contains(fn (RotationMembership $membership): bool => $membership->ends_on->gt($weekStart))) {
-                throw new RotationMembershipException('The new period must start after the previous period ends.');
-            }
+        if ($memberships->contains(fn (RotationMembership $membership): bool => $membership->ends_on === null)) {
+            throw new RotationMembershipException('The resident is already in the rotation.');
+        }
 
-            $this->ensureNoConfirmedDutyFrom($weekStart);
+        if ($memberships->contains(fn (RotationMembership $membership): bool => $membership->ends_on->gt($weekStart))) {
+            throw new RotationMembershipException('The new period must start after the previous period ends.');
+        }
 
-            $membership = new RotationMembership;
-            $membership->user()->associate($user);
-            $membership->position = (int) RotationMembership::query()->lockForUpdate()->max('position') + 1;
-            $membership->starts_on = $weekStart;
-            $membership->ends_on = null;
-            $membership->save();
+        $this->ensureNoConfirmedDutyFrom($weekStart);
 
-            return $membership;
-        });
+        $membership = new RotationMembership;
+        $membership->user()->associate($user);
+        $membership->position = (int) RotationMembership::query()->lockForUpdate()->max('position') + 1;
+        $membership->starts_on = $weekStart;
+        $membership->ends_on = null;
+        $membership->save();
+
+        return $membership;
     }
 
     /**
@@ -93,11 +107,11 @@ class RotationMembershipService
 
             $openMembership = $user->rotationMemberships()->whereNull('ends_on')->first();
 
-            if ($openMembership !== null) {
-                if ($endsOn->lte($openMembership->starts_on)) {
-                    throw new RotationMembershipException('The rotation period would end before it starts.');
-                }
-
+            if ($openMembership !== null && $endsOn->lte($openMembership->starts_on)) {
+                // The period would never take effect, so no duty can refer to it and it is removed.
+                $this->ensureNoConfirmedDutyFrom($openMembership->starts_on);
+                $openMembership->delete();
+            } elseif ($openMembership !== null) {
                 $this->ensureNoConfirmedDutyFrom($endsOn);
 
                 $openMembership->ends_on = $endsOn;

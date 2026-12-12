@@ -27,7 +27,9 @@ assignments keep pointing at the membership that held them.
 ## Positions are never reused
 
 A new or returning member is appended with `MAX(position) + 1`. A returning
-resident gets a new membership and a new position instead of their old one.
+member gets a new membership and a new position instead of their old one.
+How a resident who has moved out records a new residency is not decided yet
+(see Issue #65); until then `join` rejects a resident with a move-out date.
 Keeping old positions untouched means a closed membership can still be used as
 the reference point when deciding who comes after it in the rotation.
 
@@ -76,6 +78,11 @@ memberships change; only weeks without an assignment are decided later.
 - `leave(user, moveOutDate)` records `users.move_out_date` and closes the open
   period with `ends_on` = the Monday after the move-out week, in one transaction.
   The resident still takes part in the move-out week itself.
+  An open period that would only start after that Monday never takes effect and
+  no duty can refer to it, so it is deleted instead of closed.
+- Two joins at the same moment may read the same `MAX(position)`. The unique
+  index rejects the second insert, and the service reports it as a rule error so
+  the operator can run the command again.
 - Both lock the user row first, so changes to one resident run one at a time.
 - Both reject a change that reaches a week whose duty is already confirmed
   (a `duty_assignments` row on or after the affected Monday), so confirmed

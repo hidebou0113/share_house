@@ -168,14 +168,30 @@ class RotationMembershipServiceTest extends TestCase
         }
     }
 
-    public function test_leave_参加期間の開始より前に退去する場合_拒否すること(): void
+    public function test_leave_参加期間が始まる前に退去する場合_その期間を削除して退去日を記録すること(): void
     {
         $user = $this->createResident();
-        RotationMembership::factory()->for($user)->create(['starts_on' => '2026-02-02']);
+        $membership = RotationMembership::factory()->for($user)->create(['starts_on' => '2026-02-02']);
+
+        $this->service->leave($user, $this->date('2026-01-21'));
+
+        $this->assertModelMissing($membership);
+        $this->assertSame('2026-01-21', $user->fresh()->move_out_date->toDateString());
+    }
+
+    public function test_join_同時に同じ順番が保存された場合_読める例外にすること(): void
+    {
+        RotationMembership::saving(function (RotationMembership $membership): void {
+            if ($membership->position === 2) {
+                // Simulate another join that took position 2 between reading MAX and inserting.
+                RotationMembership::withoutEvents(fn () => RotationMembership::factory()->create(['position' => 2]));
+            }
+        });
+        RotationMembership::factory()->create(['position' => 1]);
 
         $this->expectException(RotationMembershipException::class);
 
-        $this->service->leave($user, $this->date('2026-01-21'));
+        $this->service->join($this->createResident(), $this->date('2026-01-12'));
     }
 
     public function test_leave_退去日が記録済みの場合_拒否すること(): void
