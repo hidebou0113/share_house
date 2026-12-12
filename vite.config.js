@@ -15,7 +15,7 @@ export default defineConfig(({ mode }) => {
                 input: ['resources/css/app.css', 'resources/js/app.tsx'],
                 refresh: true,
                 fonts: [
-                    bunny('Instrument Sans', {
+                    bunny('Inter', {
                         weights: [400, 500, 600],
                     }),
                 ],
