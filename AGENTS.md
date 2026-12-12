@@ -6,6 +6,11 @@
 - Do not invent product behavior. Surface material ambiguity and wait for a human decision.
 - Keep changes inside the approved Issue scope. Do not include opportunistic refactors.
 
+## Design references
+
+- UI work must follow `docs/design/ui-plan.md`.
+- Domain and data design decisions live in `docs/architecture/`.
+
 ## Development lifecycle
 
 Use this sequence for application changes:
