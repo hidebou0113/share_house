@@ -19,7 +19,7 @@ class UserResource extends JsonResource
             'name' => $this->name,
             'email' => $this->email,
             'role' => $this->role->value,
-            'move_in_date' => $this->move_in_date->toDateString(),
+            'move_in_date' => $this->move_in_date?->toDateString(),
             'move_out_date' => $this->move_out_date?->toDateString(),
         ];
     }

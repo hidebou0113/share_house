@@ -2,23 +2,45 @@
 
 ## One user model
 
-Every person who can sign in is a share-house resident. Administrators also
-participate as residents, so authentication and residency are represented by
-the same `users` table instead of separate `users` and `residents` tables.
+Residents and administrators sign in through the same `users` table instead
+of separate `users` and `admins` tables, so there is one authentication system.
+They are separate accounts with separate roles:
+
+- A `resident` account is a person who lives in the house. It has residency
+  dates and can join the duty rotation.
+- An `admin` account is an operator of the application. It is not a resident,
+  has no residency dates, and never joins the duty rotation.
+
+A person who both lives in the house and administers the application uses two
+accounts, for example with an email alias such as `name+admin@example.com`.
+Keeping the accounts separate means an administrator who moves out does not
+change the administrator account, and handing administration over only needs a
+new administrator account.
 
 The three concerns remain independent:
 
 - `role` controls authorization (`admin` or `resident`).
-- `move_in_date` and `move_out_date` describe the residency period.
+- `move_in_date` and `move_out_date` describe the residency period of a
+  resident account.
 - Rotation participation will be represented by a separate membership table in
   a later Issue because joining a duty rotation is different from living in the
   house.
 
 ## Residency dates
 
-`move_in_date` is required. `move_out_date` is nullable while the person still
-lives in the house. Both boundary dates are inclusive: a person is a resident
-on both their move-in date and their move-out date.
+For a resident account, `move_in_date` is required and `move_out_date` is
+nullable while the person still lives in the house. For an administrator
+account, both dates must be `NULL`. The MySQL check constraint
+`users_role_residency_check` enforces both rules, and `User::isResidentOn()`
+returns `false` for every administrator account.
+
+Both boundary dates are inclusive: a resident is a resident on both their
+move-in date and their move-out date.
+
+When the administrator separation was introduced, existing administrator rows
+had their residency dates cleared, because an administrator account is no
+longer a resident by definition. A person who also lives in the house needs a
+separate resident account.
 
 When this schema is first applied to an existing development database, legacy
 users are backfilled from the date portion of `created_at` before

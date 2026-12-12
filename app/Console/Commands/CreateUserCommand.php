@@ -26,7 +26,7 @@ class CreateUserCommand extends Command
      *
      * @var string
      */
-    protected $description = 'Create a resident account interactively';
+    protected $description = 'Create a resident or administrator account interactively';
 
     /**
      * Execute the console command.
@@ -40,7 +40,10 @@ class CreateUserCommand extends Command
             array_column(UserRole::cases(), 'value'),
             UserRole::Resident->value,
         );
-        $moveInDate = trim((string) $this->ask('Move-in date (YYYY-MM-DD)'));
+        // Administrator accounts are operators, not residents, so they have no move-in date.
+        $moveInDate = $role === UserRole::Resident->value
+            ? trim((string) $this->ask('Move-in date (YYYY-MM-DD)'))
+            : null;
         $password = (string) $this->secret('Password');
         $passwordConfirmation = (string) $this->secret('Confirm password');
 
@@ -55,7 +58,11 @@ class CreateUserCommand extends Command
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:users,email'],
             'role' => ['required', Rule::enum(UserRole::class)],
-            'move_in_date' => ['required', 'date_format:Y-m-d'],
+            'move_in_date' => [
+                Rule::requiredIf($role === UserRole::Resident->value),
+                'nullable',
+                'date_format:Y-m-d',
+            ],
             'password' => ['required', 'string', 'confirmed', Password::min(12)],
         ]);
 
