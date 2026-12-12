@@ -105,7 +105,9 @@ chosen by hand.
 
 `DutyRotation::ensureAssignmentFor(week)` confirms the duty of a week. The
 `rotation:assign` command calls it for the current week, and the scheduler runs
-the command every Monday at 00:05 in `Asia/Tokyo`.
+the command every hour at minute 5 in `Asia/Tokyo`. The first run on Monday
+confirms the new week; the later runs change nothing, but retry soon when a run
+failed or the server was down.
 
 - The next assignee is the member active in that week with the smallest
   `position` greater than the previous week's assignee, or the member with the
@@ -120,4 +122,5 @@ the command every Monday at 00:05 in `Asia/Tokyo`.
   is calculated without saving it (phase 3 dashboard).
 - Calling it again for a confirmed week returns the same assignment. It runs
   inside `RotationLock` and a transaction; if a unique violation still occurs,
-  it reads the confirmed week again and returns it.
+  the transaction is rolled back and the catch-up runs again (up to 3 times)
+  from what the other process confirmed.

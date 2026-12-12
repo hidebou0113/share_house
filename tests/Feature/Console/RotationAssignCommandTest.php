@@ -37,12 +37,12 @@ class RotationAssignCommandTest extends TestCase
             ->assertSuccessful();
     }
 
-    public function test_schedule_登録した場合_日本時間の月曜0時5分に実行すること(): void
+    public function test_schedule_登録した場合_日本時間で毎時5分に実行すること(): void
     {
         $event = collect($this->app->make(Schedule::class)->events())
             ->first(fn ($event): bool => str_contains($event->command, 'rotation:assign'));
 
-        $this->assertSame('5 0 * * 1', $event->expression);
+        $this->assertSame('5 * * * *', $event->expression);
         $this->assertSame('Asia/Tokyo', $event->timezone);
     }
 }

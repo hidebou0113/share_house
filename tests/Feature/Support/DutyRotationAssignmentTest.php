@@ -8,6 +8,7 @@ use App\Support\DutyAssignmentException;
 use App\Support\DutyRotation;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Tests\TestCase;
 
@@ -107,6 +108,28 @@ class DutyRotationAssignmentTest extends TestCase
 
         $this->assertTrue($once->is($twice));
         $this->assertDatabaseCount('duty_assignments', 2);
+    }
+
+    public function test_ensureAssignmentFor_途中の週でUNIQUE違反になった場合_やり直して今週を確定すること(): void
+    {
+        [$first, $second, $third] = $this->createMembers(3);
+        $this->confirm('2026-01-19', $first);
+        $interrupted = false;
+        DutyAssignment::creating(function (DutyAssignment $assignment) use (&$interrupted, $third): void {
+            if (! $interrupted && $assignment->week_start_date->toDateString() === '2026-01-26') {
+                $interrupted = true;
+                // Make the insert of 2026-01-26 hit the unique index once, as if another process confirmed it.
+                DB::connection()->getPdo()->exec(sprintf(
+                    "INSERT INTO duty_assignments (week_start_date, rotation_membership_id, created_at, updated_at) VALUES ('2026-01-26', %d, NOW(), NOW())",
+                    $third->id,
+                ));
+            }
+        });
+
+        $assignment = $this->rotation->ensureAssignmentFor($this->week('2026-02-02'));
+
+        $this->assertTrue($interrupted);
+        $this->assertSame('2026-02-02', $assignment->week_start_date->toDateString());
     }
 
     public function test_ensureAssignmentFor_来週を指定した場合_拒否して保存しないこと(): void

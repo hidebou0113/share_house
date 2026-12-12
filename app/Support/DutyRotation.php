@@ -16,6 +16,8 @@ use Illuminate\Support\Facades\Log;
  */
 class DutyRotation
 {
+    private const MAX_ATTEMPTS = 3;
+
     public function __construct(
         private readonly RotationLock $lock,
         private readonly JapanClock $clock,
@@ -90,11 +92,16 @@ class DutyRotation
             throw new DutyAssignmentException('The duty of a future week is not decided yet.');
         }
 
-        try {
-            return $this->lock->run(fn (): ?DutyAssignment => DB::transaction(fn (): ?DutyAssignment => $this->fillWeeksThrough($weekStart)));
-        } catch (UniqueConstraintViolationException) {
-            // Another process confirmed the week first; its assignment is the answer.
-            return $this->findAssignment($weekStart);
+        for ($attempt = 1; ; $attempt++) {
+            try {
+                return $this->lock->run(fn (): ?DutyAssignment => DB::transaction(fn (): ?DutyAssignment => $this->fillWeeksThrough($weekStart)));
+            } catch (UniqueConstraintViolationException $exception) {
+                // Another process confirmed one of the weeks first and this transaction was rolled back.
+                // Running again continues from what the other process confirmed.
+                if ($attempt >= self::MAX_ATTEMPTS) {
+                    throw $exception;
+                }
+            }
         }
     }
 
