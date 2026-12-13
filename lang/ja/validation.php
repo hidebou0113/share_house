@@ -49,6 +49,7 @@ return [
         'move_in_date' => '入居日',
         'move_out_date' => '退去日',
         'rotation_starts_on' => '当番に入る最初の週',
+        'month' => '月',
         'portal' => 'ログイン画面の種類',
         'token' => '再設定のリンク',
         'link_token' => '連携トークン',

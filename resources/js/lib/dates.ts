@@ -52,3 +52,27 @@ export function nextMonday(date: string): string {
 
     return day.toISOString().slice(0, 10);
 }
+
+/** `2026年1月` from `YYYY-MM`. */
+export function monthLabel(month: string): string {
+    const [year, monthNumber] = month.split('-').map(Number);
+
+    return `${year}年${monthNumber}月`;
+}
+
+/** The month before or after `YYYY-MM`. */
+export function shiftMonth(month: string, by: number): string {
+    const [year, monthNumber] = month.split('-').map(Number);
+    const shifted = new Date(Date.UTC(year, monthNumber - 1 + by, 1));
+
+    return shifted.toISOString().slice(0, 7);
+}
+
+/** The `count` dates from `start`, `YYYY-MM-DD`. */
+export function daysFrom(start: string, count: number): string[] {
+    const { year, month, day } = parse(start);
+
+    return Array.from({ length: count }, (_, offset) =>
+        new Date(Date.UTC(year, month - 1, day + offset)).toISOString().slice(0, 10),
+    );
+}

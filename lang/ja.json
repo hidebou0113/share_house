@@ -13,5 +13,6 @@
     "Another rotation change is running. Please try again.": "当番のほかの変更を処理中です。もう一度お試しください。",
     "The rotation week must not start before the move-in date.": "入居日より前の週は選べません。",
     "The rotation week must start on a Monday.": "当番に入る週は月曜日を選んでください。",
-    "The duty of that week is already confirmed.": "その週の担当はもう決まっています。まだ担当が決まっていない週（ふつうは来週以降）の月曜日を選んでください。"
+    "The duty of that week is already confirmed.": "その週の担当はもう決まっています。まだ担当が決まっていない週（ふつうは来週以降）の月曜日を選んでください。",
+    "This month cannot be shown.": "この月は表示できません。"
 }

@@ -254,6 +254,8 @@ export type CollectionDay = {
     /** The reminder for this day is stopped. */
     skipped: boolean;
     skip_reason: string | null;
+    /** The assignee pressed 「出しました」 in the LINE reminder. */
+    reported: boolean;
 };
 
 export type DutyWeek = {
@@ -359,4 +361,30 @@ export async function resendInvitation(residentId: number): Promise<void> {
     if (!response.ok) {
         throw new ApiError(response.status, 'Could not send the invitation.', ...(await rejectedErrors(response)));
     }
+}
+
+export type ResidentCalendar = {
+    /** `YYYY-MM` */
+    month: string;
+    today: string;
+    /** The earliest and latest months that can be shown, `YYYY-MM`. */
+    min_month: string;
+    max_month: string;
+    /** Every week, Monday to Sunday, that has a day in the month. */
+    weeks: DutyWeek[];
+};
+
+/**
+ * Load one month of the duty schedule for the calendar.
+ */
+export async function fetchResidentCalendar(month: string): Promise<ResidentCalendar> {
+    const response = await send(`/api/resident/calendar?month=${encodeURIComponent(month)}`);
+
+    if (!response.ok) {
+        throw new ApiError(response.status, 'Could not load the calendar.');
+    }
+
+    const body = (await response.json()) as { data: ResidentCalendar };
+
+    return body.data;
 }

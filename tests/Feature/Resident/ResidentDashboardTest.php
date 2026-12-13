@@ -101,6 +101,7 @@ class ResidentDashboardTest extends TestCase
             'garbage_label' => '燃えるゴミ',
             'skipped' => false,
             'skip_reason' => null,
+            'reported' => false,
         ]);
     }
 

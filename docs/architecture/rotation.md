@@ -178,3 +178,10 @@ first one again) and is marked `confirmed: false`, shown as 予定 on the page.
 Projections can change when residents join or leave. Other residents appear by
 name only.
 
+The schedule calendar (`GET /api/resident/calendar?month=YYYY-MM`, #105) uses
+`DutySchedule::between()` for every week, Monday to Sunday, that has a day in
+the month. Past weeks show what was confirmed; weeks before the rotation
+started have nobody. Months from 12 before to 6 after the current month can be
+shown. Each collection day also says whether the assignee reported it as put
+out (`duty_reports`, #106).
+

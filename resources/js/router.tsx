@@ -17,7 +17,14 @@ import { OperatorBanner } from './layouts/OperatorBanner';
 import { RootLayout } from './layouts/RootLayout';
 import type { NavigationItem } from './layouts/navigation';
 import { homePathFor, isOperator, PASSWORD_PAGES, type AuthStore } from './lib/auth';
-import { fetchAdminResidents, fetchResidentDashboard, type LoginPortal, type PasswordPurpose } from './lib/api';
+import { todayInJapan } from './lib/dates';
+import {
+    fetchAdminResidents,
+    fetchResidentCalendar,
+    fetchResidentDashboard,
+    type LoginPortal,
+    type PasswordPurpose,
+} from './lib/api';
 import { AdminHomePage } from './pages/admin/AdminHomePage';
 import { AdminNewResidentPage } from './pages/admin/AdminNewResidentPage';
 import { AdminResidentsRoutePage } from './pages/admin/AdminResidentsPage';
@@ -216,10 +223,39 @@ const residentHomeRoute = createRoute({
     ),
 });
 
+type ScheduleSearch = {
+    /** `YYYY-MM`; the current month when missing. */
+    month?: string;
+};
+
+/**
+ * The month calendar of the duty schedule (#105). `?month=YYYY-MM` picks the month.
+ */
 const residentScheduleRoute = createRoute({
     getParentRoute: () => residentRoute,
     path: '/schedule',
-    component: ResidentSchedulePage,
+    validateSearch: (search: Record<string, unknown>): ScheduleSearch => {
+        const month = queryText(search.month);
+
+        return month !== undefined && /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? { month } : {};
+    },
+    loaderDeps: ({ search }) => ({ month: search.month }),
+    loader: ({ deps }) => fetchResidentCalendar(deps.month ?? todayInJapan().slice(0, 7)),
+    component: function ResidentScheduleRoutePage() {
+        const calendar = residentScheduleRoute.useLoaderData();
+
+        return <ResidentSchedulePage calendar={calendar} />;
+    },
+    pendingComponent: () => (
+        <p role="status" className="text-sm text-text-secondary">
+            読み込んでいます
+        </p>
+    ),
+    errorComponent: () => (
+        <Notice tone="danger">
+            予定を読み込めませんでした。表示できるのは前後の決まった範囲の月だけです。時間をおいてもう一度お試しください。
+        </Notice>
+    ),
 });
 
 const residentSettingsRoute = createRoute({

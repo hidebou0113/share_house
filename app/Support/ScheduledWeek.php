@@ -12,7 +12,7 @@ use Carbon\CarbonImmutable;
 final readonly class ScheduledWeek
 {
     /**
-     * @param  list<array{date: CarbonImmutable, garbageType: GarbageType, skipReason: string|null, skipped: bool}>  $collections
+     * @param  list<array{date: CarbonImmutable, garbageType: GarbageType, skipReason: string|null, skipped: bool, reported: bool}>  $collections
      */
     public function __construct(
         public CarbonImmutable $weekStart,

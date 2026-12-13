@@ -35,42 +35,43 @@ class ResidentDashboardResource extends JsonResource
 
         return [
             'today' => $today->toDateString(),
-            'current_week' => $this->week($weeks[0], $isMine),
+            'current_week' => self::week($weeks[0], $user),
             'my_next_duty' => $nextDuty === null ? null : [
                 'week_start' => $nextDuty->weekStart->toDateString(),
                 'weeks_until' => (int) $weeks[0]->weekStart->diffInWeeks($nextDuty->weekStart),
                 'confirmed' => $nextDuty->confirmed,
             ],
-            'next_collection' => $nextCollection === null ? null : $this->collectionDay($nextCollection),
+            'next_collection' => $nextCollection === null ? null : self::collectionDay($nextCollection),
             'upcoming_weeks' => array_map(
-                fn (ScheduledWeek $week): array => $this->week($week, $isMine),
+                fn (ScheduledWeek $week): array => self::week($week, $user),
                 array_slice($weeks, 0, $upcomingCount),
             ),
         ];
     }
 
     /**
-     * @param  callable(ScheduledWeek): bool  $isMine
+     * One week as the resident pages show it; other residents appear by name only. Also used by the calendar.
+     *
      * @return array<string, mixed>
      */
-    private function week(ScheduledWeek $week, callable $isMine): array
+    public static function week(ScheduledWeek $week, User $viewer): array
     {
         return [
             'week_start' => $week->weekStart->toDateString(),
             'assignee' => $week->membership === null ? null : [
                 'name' => $week->membership->user->name,
-                'is_me' => $isMine($week),
+                'is_me' => $week->membership->user_id === $viewer->id,
             ],
             'confirmed' => $week->confirmed,
-            'collections' => array_map(fn (array $collection): array => $this->collectionDay($collection), $week->collections),
+            'collections' => array_map(fn (array $collection): array => self::collectionDay($collection), $week->collections),
         ];
     }
 
     /**
-     * @param  array{date: CarbonImmutable, garbageType: GarbageType, skipReason: string|null, skipped: bool}  $collection
+     * @param  array{date: CarbonImmutable, garbageType: GarbageType, skipReason: string|null, skipped: bool, reported: bool}  $collection
      * @return array<string, mixed>
      */
-    private function collectionDay(array $collection): array
+    public static function collectionDay(array $collection): array
     {
         return [
             'date' => $collection['date']->toDateString(),
@@ -78,6 +79,8 @@ class ResidentDashboardResource extends JsonResource
             'garbage_label' => $collection['garbageType']->label(),
             'skipped' => $collection['skipped'],
             'skip_reason' => $collection['skipReason'],
+            // The assignee pressed 「出しました」 in the LINE reminder (#106).
+            'reported' => $collection['reported'],
         ];
     }
 }
