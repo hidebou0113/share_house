@@ -51,7 +51,7 @@ export const residentDashboard: ResidentDashboard = {
     today: '2026-01-11',
     current_week: {
         week_start: '2026-01-05',
-        assignee: { name: '二郎', is_me: false },
+        assignee: { name: '二郎', is_me: false, color: 1 },
         confirmed: true,
         collections: [],
     },
@@ -67,7 +67,7 @@ export const residentDashboard: ResidentDashboard = {
     upcoming_weeks: [
         {
             week_start: '2026-01-05',
-            assignee: { name: '二郎', is_me: false },
+            assignee: { name: '二郎', is_me: false, color: 1 },
             confirmed: true,
             collections: [
                 {
@@ -82,7 +82,7 @@ export const residentDashboard: ResidentDashboard = {
         },
         {
             week_start: '2026-01-12',
-            assignee: { name: '三郎', is_me: false },
+            assignee: { name: '三郎', is_me: false, color: 2 },
             confirmed: false,
             collections: [
                 {
@@ -97,7 +97,7 @@ export const residentDashboard: ResidentDashboard = {
         },
         {
             week_start: '2026-01-19',
-            assignee: { name: '花子', is_me: true },
+            assignee: { name: '花子', is_me: true, color: 0 },
             confirmed: false,
             collections: [],
         },

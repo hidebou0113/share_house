@@ -261,7 +261,8 @@ export type CollectionDay = {
 export type DutyWeek = {
     /** The Monday of the week, `YYYY-MM-DD`. */
     week_start: string;
-    assignee: { name: string; is_me: boolean } | null;
+    /** `color` is 0–5, one per resident, for the calendar. */
+    assignee: { name: string; is_me: boolean; color: number } | null;
     /** False for a week whose assignee is only projected from the rotation order. */
     confirmed: boolean;
     collections: CollectionDay[];

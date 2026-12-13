@@ -11,7 +11,7 @@ function renderHome(overrides: Partial<ResidentDashboard> = {}) {
 describe('ResidentHomePage', () => {
     it('自分が今週の当番の場合、あなたが当番だと表示すること', () => {
         renderHome({
-            current_week: { ...residentDashboard.current_week, assignee: { name: '花子', is_me: true } },
+            current_week: { ...residentDashboard.current_week, assignee: { name: '花子', is_me: true, color: 0 } },
         });
 
         expect(screen.getByText('今週はあなたが当番です')).toBeInTheDocument();

@@ -69,6 +69,31 @@ class ResidentCalendarTest extends TestCase
             ->assertJsonPath('data.weeks.0.assignee.name', '二郎');
     }
 
+    public function test_calendar_順番の番号が飛んでいる場合_住人ごとに違う色を返すこと(): void
+    {
+        $this->member('七郎', 7);
+
+        $weeks = $this->calendarAs($this->first->user, '2026-01')->json('data.weeks');
+        $colors = collect($weeks)->pluck('assignee')->filter()->mapWithKeys(fn (array $assignee): array => [$assignee['name'] => $assignee['color']]);
+
+        $this->assertSame(['一郎' => 0, '二郎' => 1, '七郎' => 2], $colors->sortKeys()->sortBy(fn (int $color): int => $color)->all());
+    }
+
+    public function test_calendar_同じ住人が当番に入り直した場合_同じ色を返すこと(): void
+    {
+        $this->first->forceFill(['ends_on' => '2026-01-19'])->save();
+        RotationMembership::factory()->create([
+            'user_id' => $this->first->user_id,
+            'position' => 9,
+            'starts_on' => '2026-01-26',
+        ]);
+
+        $weeks = $this->calendarAs($this->first->user, '2026-01')->json('data.weeks');
+        $firstColors = collect($weeks)->pluck('assignee')->filter()->where('name', '一郎')->pluck('color')->unique()->values()->all();
+
+        $this->assertSame([0], $firstColors);
+    }
+
     public function test_calendar_表示できる範囲の外の月の場合_422を返すこと(): void
     {
         $this->calendarAs($this->first->user, '2026-08')->assertJsonValidationErrors('month');

@@ -40,7 +40,7 @@ class ResidentDashboardTest extends TestCase
         $this->dashboardAs($this->second->user)
             ->assertOk()
             ->assertJsonPath('data.current_week.week_start', '2026-01-05')
-            ->assertJsonPath('data.current_week.assignee', ['name' => '一郎', 'is_me' => false])
+            ->assertJsonPath('data.current_week.assignee', ['name' => '一郎', 'is_me' => false, 'color' => 0])
             ->assertJsonPath('data.current_week.confirmed', true);
     }
 

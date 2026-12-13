@@ -27,6 +27,20 @@
     --color-danger-light: #fef3f2;
     --color-warning: #b54708;
     --color-warning-light: #fffaeb;
+
+    /* Residents in the schedule calendar (#111): a light background with dark text, contrast 7:1 or more. */
+    --color-person-0: #dbeafe;
+    --color-person-0-text: #1e3a8a;
+    --color-person-1: #fce7f3;
+    --color-person-1-text: #831843;
+    --color-person-2: #fef3c7;
+    --color-person-2-text: #78350f;
+    --color-person-3: #ede9fe;
+    --color-person-3-text: #4c1d95;
+    --color-person-4: #ccfbf1;
+    --color-person-4-text: #134e4a;
+    --color-person-5: #ffedd5;
+    --color-person-5-text: #7c2d12;
     --color-info: #175cd3;
     --color-info-light: #eff8ff;
     --color-success: #2d6b56;
