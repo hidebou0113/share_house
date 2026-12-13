@@ -102,7 +102,8 @@ Laravel's password broker is used (`PasswordResetController`, #88).
 4. The link opens the reset page of the account's kind
    (`/admin/reset-password` for the master and administrators,
    `/resident/reset-password` for residents) with `?token=…&email=…`. The mail
-   is written in Japanese (`ResetPassword::toMailUsing`).
+   is written in Japanese (`ResetPassword::toMailUsing`); the template's
+   fixed lines come from `lang/ja.json`.
 5. `POST /api/reset-password` checks the token, sets the new password, rotates
    the remember token, and deletes every database session of the account, since
    someone else may have been using the forgotten password. A wrong, used, or
@@ -113,3 +114,13 @@ Laravel's password broker is used (`PasswordResetController`, #88).
 
 Locally `MAIL_MAILER=log` writes the mail to `storage/logs/laravel.log`. The
 production mail service is decided with the server setup (#55).
+
+## Language
+
+The application locale is Japanese (`APP_LOCALE=ja`, #96). `lang/ja/` holds the
+authentication, password reset, and validation messages the application uses,
+and `lang/ja.json` the fixed lines of the mail template; anything missing falls
+back to English. `APP_NAME` is `シェアハウス`, which appears in mail. Laravel
+derives the session cookie name and cache prefix from `APP_NAME`, and a Japanese
+name makes them empty, so `.env` sets `SESSION_COOKIE` and `CACHE_PREFIX`.
+Artisan command output stays in English.

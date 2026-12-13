@@ -49,7 +49,7 @@ class PasswordResetController extends Controller
         if ($status !== Password::PASSWORD_RESET) {
             // An unknown address and a wrong or expired token get one answer.
             throw ValidationException::withMessages([
-                'token' => ['This password reset link is invalid or has expired.'],
+                'token' => [__('This password reset link is invalid or has expired.')],
             ]);
         }
 

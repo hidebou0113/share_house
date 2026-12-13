@@ -146,6 +146,23 @@ class PasswordResetTest extends TestCase
         ));
     }
 
+    public function test_forgotPassword_再設定メールを作った場合_英語の定型文が残らないこと(): void
+    {
+        Notification::fake();
+        $user = $this->createResident();
+
+        $this->postJson('/api/forgot-password', ['email' => $user->email])->assertNoContent();
+
+        Notification::assertSentTo($user, QueuedResetPassword::class, function (QueuedResetPassword $notification) use ($user): bool {
+            $html = (string) $notification->toMail($user)->render();
+
+            return str_contains($html, 'ボタンを押せない場合は')
+                && ! str_contains($html, 'having trouble')
+                && ! str_contains($html, 'Regards')
+                && ! str_contains($html, 'All rights reserved');
+        });
+    }
+
     public function test_resetPassword_正しいトークンの場合_新しいパスワードに変わること(): void
     {
         $user = $this->createResident();
