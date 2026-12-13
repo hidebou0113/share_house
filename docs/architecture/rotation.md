@@ -132,7 +132,7 @@ hours.
 | Day | Garbage (`GarbageType`) |
 | --- | --- |
 | Tuesday | Burnable (`burnable`, 燃えるゴミ) |
-| Wednesday | Plastic (`plastic`, プラスチックゴミ) |
+| Wednesday | Plastic (`plastic`, プラ・ペット・缶・瓶・ダンボール) |
 | Friday | Burnable (`burnable`, 燃えるゴミ) |
 
 The days are fixed in `GarbageType::collectedOn()` until changing them is
