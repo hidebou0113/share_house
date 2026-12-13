@@ -32,7 +32,9 @@ application.
 6. `LoginPortal::admits()` verifies that the account belongs on the login page
    it used (`portal`): `admin` (`/admin/login`) admits the master and
    administrator accounts, `resident` (`/resident/login`) admits resident
-   accounts (#87).
+   accounts (#87). Both checks run inside `Auth::attemptWhen`, before the
+   session is created, so a failure looks exactly like a wrong password: no
+   session is started, no cookie changes, and no `Login` event fires.
 7. Laravel regenerates the session ID to prevent session fixation.
 8. Every invalid email, password, future move-in, completed move-out, or account
    on the other login page returns the same validation response so the API does

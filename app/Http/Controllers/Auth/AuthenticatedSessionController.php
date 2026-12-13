@@ -18,19 +18,17 @@ class AuthenticatedSessionController extends Controller
      */
     public function store(LoginRequest $request, JapanClock $clock): Response
     {
-        if (! Auth::attempt($request->credentials())) {
-            $this->throwFailedAuthentication();
-        }
+        $portal = $request->portal();
+        $today = $clock->today();
 
-        $user = $request->user();
+        // Checked before the session is created, so an account on the other kind of login page, or one that may not
+        // sign in today, gets exactly the same answer as a wrong password and reveals nothing about the account.
+        $signedIn = Auth::attemptWhen(
+            $request->credentials(),
+            fn (User $user): bool => $user->canSignInOn($today) && $portal->admits($user),
+        );
 
-        // An account on the other kind of login page gets the same answer as a wrong password, so the page does not
-        // reveal which kind of account an email belongs to.
-        if (! $user instanceof User || ! $user->canSignInOn($clock->today()) || ! $request->portal()->admits($user)) {
-            Auth::guard('web')->logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
-
+        if (! $signedIn) {
             $this->throwFailedAuthentication();
         }
 

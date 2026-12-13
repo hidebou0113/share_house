@@ -4,8 +4,10 @@ namespace Tests\Feature\Auth;
 
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
 
 class AuthenticationTest extends TestCase
@@ -165,6 +167,20 @@ class AuthenticationTest extends TestCase
         $wrongPortalResponse->assertUnprocessable();
         $this->assertSame($wrongPasswordResponse->json(), $wrongPortalResponse->json());
         $this->assertGuest();
+    }
+
+    public function test_login_住人が管理者のログイン画面から入った場合_一度もログインしないこと(): void
+    {
+        Event::fake([Login::class]);
+        $resident = $this->createResident();
+
+        $this->postJson('/api/login', [
+            'email' => $resident->email,
+            'password' => self::PASSWORD,
+            'portal' => 'admin',
+        ])->assertUnprocessable();
+
+        Event::assertNotDispatched(Login::class);
     }
 
     public function test_login_管理者が住人のログイン画面から入った場合_ログインできないこと(): void
