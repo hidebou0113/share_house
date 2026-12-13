@@ -3,6 +3,7 @@ import { Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import { focusRing } from '../../components/ui/focusRing';
 import type { CollectionDay, DutyWeek, ResidentCalendar } from '../../lib/api';
 import { cn } from '../../lib/cn';
+import { shortLabels } from '../../lib/calendarLabels';
 import { daysFrom, monthLabel, shiftMonth } from '../../lib/dates';
 
 const WEEKDAYS = ['月', '火', '水', '木', '金', '土', '日'];
@@ -51,16 +52,11 @@ const PERSON_CLASSES = [
     'bg-person-5 text-person-5-text',
 ];
 
-/** The first letter of a name; days are too narrow for whole names, and the legend spells them out. */
-function initialOf(name: string): string {
-    return Array.from(name.trim())[0] ?? '?';
-}
-
 /**
  * A collection day as an event: who puts the garbage out, and which garbage. One color per resident, like the
  * events of a calendar, with the resident's initial, so the color is never the only cue.
  */
-function DutyChip({ week, collection }: { week: DutyWeek; collection: CollectionDay }) {
+function DutyChip({ week, collection, label }: { week: DutyWeek; collection: CollectionDay; label: string }) {
     const assignee = week.assignee;
     const mine = assignee?.is_me === true;
 
@@ -78,7 +74,7 @@ function DutyChip({ week, collection }: { week: DutyWeek; collection: Collection
             )}
         >
             <span className={cn(mine ? 'font-bold underline' : 'font-semibold')}>
-                {assignee === null ? '未定' : initialOf(assignee.name)}
+                {assignee === null ? '未定' : label}
             </span>
             <span className={cn('flex items-center gap-0.5 whitespace-nowrap', collection.skipped && 'line-through')}>
                 {SHORT_LABELS[collection.garbage_type]}
@@ -90,12 +86,14 @@ function DutyChip({ week, collection }: { week: DutyWeek; collection: Collection
 
 function Day({
     date,
+    label,
     week,
     collection,
     inMonth,
     today,
 }: {
     date: string;
+    label: string;
     week: DutyWeek;
     collection: CollectionDay | undefined;
     inMonth: boolean;
@@ -136,7 +134,7 @@ function Day({
             >
                 {day}
             </span>
-            {collection !== undefined && <DutyChip week={week} collection={collection} />}
+            {collection !== undefined && <DutyChip week={week} collection={collection} label={label} />}
         </div>
     );
 }
@@ -144,7 +142,7 @@ function Day({
 /**
  * The residents on duty this month, with their colors, so a color can be read back as a name.
  */
-function PeopleLegend({ weeks }: { weeks: DutyWeek[] }) {
+function PeopleLegend({ weeks, labels }: { weeks: DutyWeek[]; labels: Map<number, string> }) {
     // Each resident has their own color in a month, so the color identifies them even when two share a name.
     const people = new Map<number, NonNullable<DutyWeek['assignee']>>();
 
@@ -165,11 +163,11 @@ function PeopleLegend({ weeks }: { weeks: DutyWeek[] }) {
                     <span
                         aria-hidden="true"
                         className={cn(
-                            'inline-flex size-6 items-center justify-center rounded-full text-xs font-semibold',
+                            'inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-xs font-semibold',
                             PERSON_CLASSES[person.color % PERSON_CLASSES.length],
                         )}
                     >
-                        {initialOf(person.name)}
+                        {labels.get(person.color)}
                     </span>
                     <span className={cn(person.is_me && 'font-bold')}>
                         {person.is_me ? `${person.name}（あなた）` : person.name}
@@ -189,6 +187,7 @@ type ResidentSchedulePageProps = {
  */
 export function ResidentSchedulePage({ calendar }: ResidentSchedulePageProps) {
     const month = calendar.month;
+    const labels = shortLabels(calendar.weeks);
 
     return (
         <>
@@ -197,7 +196,7 @@ export function ResidentSchedulePage({ calendar }: ResidentSchedulePageProps) {
                 <h2 className="text-xl font-semibold text-text-primary">{monthLabel(month)}</h2>
                 <MonthLink calendar={calendar} by={1} label="次の月" />
             </div>
-            <PeopleLegend weeks={calendar.weeks} />
+            <PeopleLegend weeks={calendar.weeks} labels={labels} />
             <div
                 role="grid"
                 aria-label={`${monthLabel(month)}の当番の予定`}
@@ -223,6 +222,7 @@ export function ResidentSchedulePage({ calendar }: ResidentSchedulePageProps) {
                                 <Day
                                     key={date}
                                     date={date}
+                                    label={week.assignee === null ? '' : (labels.get(week.assignee.color) ?? '?')}
                                     week={week}
                                     collection={collections.get(date)}
                                     inMonth={date.startsWith(month)}
