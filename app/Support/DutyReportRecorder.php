@@ -16,6 +16,9 @@ class DutyReportRecorder
 {
     private const array WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
 
+    /** The evening reminder starts at 20:00 Japan time (routes/console.php). */
+    private const int EVENING_OPENS_AT_HOUR = 20;
+
     public function __construct(
         private readonly DutyReminderPlanner $planner,
         private readonly JapanClock $clock,
@@ -44,6 +47,11 @@ class DutyReportRecorder
 
         if ($date > $this->clock->today()->addDay()->toDateString()) {
             return 'このボタンは使えません。';
+        }
+
+        // Tomorrow's report opens with the evening reminder, so a button pressed earlier cannot stop the morning one.
+        if ($date > $today && CarbonImmutable::now(JapanClock::TIMEZONE)->hour < self::EVENING_OPENS_AT_HOUR) {
+            return sprintf('%sのボタンは、前日の20時から押せます。', $this->day($collectionDate));
         }
 
         $user = User::query()->where('line_user_id', $lineUserId)->first();

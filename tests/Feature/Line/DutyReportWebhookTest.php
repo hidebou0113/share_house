@@ -93,6 +93,16 @@ class DutyReportWebhookTest extends TestCase
         $this->assertReplied('1月6日（火）のボタンの受付は終わりました。');
     }
 
+    public function test_webhook_前日の20時より前に押した場合_記録しないこと(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-01-05 19:59:00', 'Asia/Tokyo'));
+
+        $this->postReport('action=report&date=2026-01-06');
+
+        $this->assertSame(0, DutyReport::query()->count());
+        $this->assertReplied('1月6日（火）のボタンは、前日の20時から押せます。');
+    }
+
     public function test_webhook_2日以上先の日付の場合_記録しないこと(): void
     {
         $this->postReport('action=report&date=2026-01-09');

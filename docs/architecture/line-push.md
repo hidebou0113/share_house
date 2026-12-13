@@ -113,7 +113,8 @@ resident) when:
 
 - the LINE user is linked to the week's assignee (other residents are refused),
 - the date is a collection day, and today or tomorrow in Japan (the button of
-  a past day no longer records).
+  a past day no longer records; tomorrow's button records from 20:00, when the
+  evening reminder starts).
 
 Every case gets a short Japanese reply. Pressing twice keeps one row.
 
