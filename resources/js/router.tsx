@@ -16,12 +16,18 @@ import { OperatorBanner } from './layouts/OperatorBanner';
 import { RootLayout } from './layouts/RootLayout';
 import type { NavigationItem } from './layouts/navigation';
 import { homePathFor, isOperator, PASSWORD_PAGES, type AuthStore } from './lib/auth';
-import type { LoginPortal } from './lib/api';
+import { fetchResidentDashboard, type LoginPortal } from './lib/api';
 import { AdminHomePage } from './pages/admin/AdminHomePage';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { ResidentSchedulePage } from './pages/resident/ResidentSchedulePage';
-import { LineLinkRoutePage, LoginRoutePage, ResidentHomeRoutePage, SettingsRoutePage } from './pages/routePages';
+import {
+    LineLinkRoutePage,
+    LoginRoutePage,
+    ResidentHomeLoading,
+    ResidentHomeRoutePage,
+    SettingsRoutePage,
+} from './pages/routePages';
 
 export type RouterContext = {
     auth: AuthStore;
@@ -186,10 +192,18 @@ const residentRoute = createRoute({
     component: () => <AppShell items={residentNavigation} sidebarFooter={<SidebarAccount />} />,
 });
 
+/**
+ * The resident's home page loads this week's duty and the coming weeks before it is shown.
+ */
 const residentHomeRoute = createRoute({
     getParentRoute: () => residentRoute,
     path: '/',
+    loader: () => fetchResidentDashboard(),
     component: ResidentHomeRoutePage,
+    pendingComponent: ResidentHomeLoading,
+    errorComponent: () => (
+        <Notice tone="danger">ホーム画面を読み込めませんでした。時間をおいてページを再読み込みしてください。</Notice>
+    ),
 });
 
 const residentScheduleRoute = createRoute({

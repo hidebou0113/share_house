@@ -67,7 +67,7 @@ describe('router', () => {
 
         const router = renderAt('/');
 
-        await screen.findByText('ホーム画面は準備中です');
+        await screen.findByRole('heading', { name: '今後の予定' });
         expect(router.state.location.pathname).toBe('/resident');
     });
 
@@ -76,7 +76,7 @@ describe('router', () => {
 
         const router = renderAt('/resident/login');
 
-        await screen.findByText('ホーム画面は準備中です');
+        await screen.findByRole('heading', { name: '今後の予定' });
         expect(router.state.location.pathname).toBe('/resident');
     });
 
@@ -85,7 +85,7 @@ describe('router', () => {
 
         const router = renderAt('/admin');
 
-        await screen.findByText('ホーム画面は準備中です');
+        await screen.findByRole('heading', { name: '今後の予定' });
         expect(router.state.location.pathname).toBe('/resident');
     });
 
@@ -112,7 +112,7 @@ describe('router', () => {
 
         renderAt('/resident');
 
-        await screen.findByText('ホーム画面は準備中です');
+        await screen.findByRole('heading', { name: '今後の予定' });
         expect(screen.queryByText('管理者用')).not.toBeInTheDocument();
     });
 
@@ -142,7 +142,7 @@ describe('router', () => {
         fireEvent.change(screen.getByLabelText('パスワード'), { target: { value: 'password' } });
         fireEvent.click(screen.getByRole('button', { name: 'ログイン' }));
 
-        await screen.findByText('ホーム画面は準備中です');
+        await screen.findByRole('heading', { name: '今後の予定' });
         expect(router.state.location.pathname).toBe('/resident');
         expect(fetchMock).toHaveBeenCalledWith(
             '/api/login',
@@ -297,7 +297,7 @@ describe('router', () => {
 
         renderAt('/resident');
 
-        await screen.findByText('ホーム画面は準備中です');
+        await screen.findByRole('heading', { name: '今後の予定' });
         expect(screen.queryByText('LINE連携をすると当番の通知が届きます')).not.toBeInTheDocument();
     });
 

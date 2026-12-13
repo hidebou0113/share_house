@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import type { CurrentUser } from '../lib/api';
+import type { CurrentUser, ResidentDashboard } from '../lib/api';
 
 export const resident: CurrentUser = {
     id: 1,
@@ -44,10 +44,72 @@ export function noContent(status = 204): Response {
 /**
  * Stub fetch with one handler per "METHOD path". A request without a handler fails the test.
  */
+/**
+ * A resident's home page data: 二郎 is on duty this week, and the signed-in resident (花子) the week after next.
+ */
+export const residentDashboard: ResidentDashboard = {
+    today: '2026-01-11',
+    current_week: {
+        week_start: '2026-01-05',
+        assignee: { name: '二郎', is_me: false },
+        confirmed: true,
+        collections: [],
+    },
+    my_next_duty: { week_start: '2026-01-19', weeks_until: 2, confirmed: false },
+    next_collection: {
+        date: '2026-01-13',
+        garbage_type: 'burnable',
+        garbage_label: '燃えるゴミ',
+        skipped: false,
+        skip_reason: null,
+    },
+    upcoming_weeks: [
+        {
+            week_start: '2026-01-05',
+            assignee: { name: '二郎', is_me: false },
+            confirmed: true,
+            collections: [
+                {
+                    date: '2026-01-06',
+                    garbage_type: 'burnable',
+                    garbage_label: '燃えるゴミ',
+                    skipped: false,
+                    skip_reason: null,
+                },
+            ],
+        },
+        {
+            week_start: '2026-01-12',
+            assignee: { name: '三郎', is_me: false },
+            confirmed: false,
+            collections: [
+                {
+                    date: '2026-01-13',
+                    garbage_type: 'burnable',
+                    garbage_label: '燃えるゴミ',
+                    skipped: true,
+                    skip_reason: '祝日',
+                },
+            ],
+        },
+        {
+            week_start: '2026-01-19',
+            assignee: { name: '花子', is_me: true },
+            confirmed: false,
+            collections: [],
+        },
+    ],
+};
+
+/** Requests every page test may make without listing them. */
+const defaultHandlers: Record<string, Handler> = {
+    'GET /api/resident/dashboard': () => json(200, { data: residentDashboard }),
+};
+
 export function stubApi(handlers: Record<string, Handler>) {
     const fetchMock = vi.fn<typeof fetch>(async (input, init) => {
         const key = `${init?.method ?? 'GET'} ${String(input)}`;
-        const handler = handlers[key];
+        const handler = handlers[key] ?? defaultHandlers[key];
 
         if (handler === undefined) {
             throw new Error(`Unexpected request: ${key}`);

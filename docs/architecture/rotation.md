@@ -166,3 +166,15 @@ date, and whether the day is stopped. It reads stored facts only
 (`DutyReminderPlanner`) and never confirms a week, so an unconfirmed week is
 shown as not confirmed. Without `--dry-run`, the command sends the reminder; see
 [Sending LINE push messages](line-push.md).
+
+## Schedule shown to residents
+
+`DutySchedule::weeks()` reads the current and following weeks for the resident
+home page (`GET /api/resident/dashboard`, #98) without changing anything. A
+confirmed week shows its `duty_assignments` row. A later week that is not
+confirmed yet is projected with the same rule as `assignWeek` (the member active
+in that week with the smallest position after the previous assignee, or the
+first one again) and is marked `confirmed: false`, shown as 予定 on the page.
+Projections can change when residents join or leave. Other residents appear by
+name only.
+
