@@ -7,6 +7,7 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\MassAssignmentException;
 use Illuminate\Database\QueryException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -139,6 +140,37 @@ class UserModelTest extends TestCase
             'move_in_date' => null,
             'move_out_date' => '2026-01-31',
         ]));
+    }
+
+    public function test_lineUserId_別のユーザーと同じ値を保存した場合_DBが拒否すること(): void
+    {
+        $lineUserId = 'U'.str_repeat('a', 32);
+        User::factory()->create(['line_user_id' => $lineUserId]);
+
+        $this->expectException(UniqueConstraintViolationException::class);
+
+        User::factory()->create(['line_user_id' => $lineUserId]);
+    }
+
+    public function test_lineUserId_未連携のユーザーが複数いる場合_保存できること(): void
+    {
+        User::factory()->count(2)->create(['line_user_id' => null]);
+
+        $this->assertSame(2, User::query()->whereNull('line_user_id')->count());
+    }
+
+    public function test_lineUserId_LINEのユーザーIDの形式でない場合_DBが拒否すること(): void
+    {
+        $this->expectException(QueryException::class);
+
+        User::factory()->create(['line_user_id' => 'U'.str_repeat('A', 32)]);
+    }
+
+    public function test_factory_lineLinked状態を使った場合_LINEのユーザーIDの形式で保存されること(): void
+    {
+        $user = User::factory()->lineLinked()->create();
+
+        $this->assertMatchesRegularExpression('/^U[0-9a-f]{32}$/', $user->line_user_id);
     }
 
     public function test_role_PHPとMySQLの定義を比べた場合_値が一致すること(): void
