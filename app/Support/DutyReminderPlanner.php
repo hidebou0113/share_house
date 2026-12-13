@@ -24,6 +24,14 @@ class DutyReminderPlanner
     }
 
     /**
+     * The plan for today's collection day, for the morning reminder.
+     */
+    public function planForToday(): DutyReminderPlan
+    {
+        return $this->planFor($this->clock->today());
+    }
+
+    /**
      * Plan the reminder for a Japanese calendar date.
      *
      * The duty of a collection day belongs to the assignee of the Monday-based week that contains it.

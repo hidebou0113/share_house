@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\DutyNotificationKind;
 use App\Enums\DutyNotificationStatus;
 use App\Enums\GarbageType;
 use Database\Factories\DutyNotificationFactory;
@@ -25,6 +26,15 @@ class DutyNotification extends Model
     use HasFactory;
 
     /**
+     * The evening reminder unless set otherwise, as the column's default.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'kind' => 'evening',
+    ];
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -34,6 +44,7 @@ class DutyNotification extends Model
         return [
             'collection_date' => 'immutable_date',
             'garbage_type' => GarbageType::class,
+            'kind' => DutyNotificationKind::class,
             'status' => DutyNotificationStatus::class,
             'attempts' => 'integer',
             'sent_at' => 'immutable_datetime',

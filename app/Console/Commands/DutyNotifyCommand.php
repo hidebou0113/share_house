@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Models\DutyReport;
 use App\Support\DutyReminderPlanner;
 use App\Support\DutyReminderSender;
 use Carbon\CarbonInterface;
@@ -15,7 +16,8 @@ class DutyNotifyCommand extends Command
      * @var string
      */
     protected $signature = 'duty:notify
-        {--dry-run : Show the reminder for tomorrow without sending it}';
+        {--morning : Send the morning reminder for today\'s collection day instead of the evening one for tomorrow}
+        {--dry-run : Show the reminder without sending it}';
 
     /**
      * The console command description.
@@ -33,13 +35,14 @@ class DutyNotifyCommand extends Command
             return $this->send($sender);
         }
 
-        $plan = $planner->planForTomorrow();
+        $morning = (bool) $this->option('morning');
+        $plan = $morning ? $planner->planForToday() : $planner->planForTomorrow();
         $date = $plan->collectionDate->toDateString();
 
         $this->components->info('Dry run: nothing is sent.');
 
         if ($plan->garbageType === null) {
-            $this->line(sprintf('Tomorrow (%s) is not a collection day.', $date));
+            $this->line(sprintf('%s (%s) is not a collection day.', $morning ? 'Today' : 'Tomorrow', $date));
 
             return self::SUCCESS;
         }
@@ -55,7 +58,13 @@ class DutyNotifyCommand extends Command
         $this->components->twoColumnDetail('Stopped', $plan->skip === null
             ? 'No'
             : 'Yes'.($plan->skip->reason === null ? '' : ' ('.$plan->skip->reason.')'));
-        $this->components->twoColumnDetail('Would send', $plan->shouldSend() ? 'Yes' : 'No');
+        $reported = $morning && DutyReport::query()->where('collection_date', $date)->exists();
+
+        if ($morning) {
+            $this->components->twoColumnDetail('Reported as put out', $reported ? 'Yes' : 'No');
+        }
+
+        $this->components->twoColumnDetail('Would send', $plan->shouldSend() && ! $reported ? 'Yes' : 'No');
 
         return self::SUCCESS;
     }
@@ -66,10 +75,11 @@ class DutyNotifyCommand extends Command
      */
     private function send(DutyReminderSender $sender): int
     {
-        $notification = $sender->sendForTomorrow();
+        $morning = (bool) $this->option('morning');
+        $notification = $morning ? $sender->sendForToday() : $sender->sendForTomorrow();
 
         if ($notification === null) {
-            $this->line('No reminder to send for tomorrow.');
+            $this->line($morning ? 'No morning reminder to send for today.' : 'No reminder to send for tomorrow.');
 
             return self::SUCCESS;
         }
