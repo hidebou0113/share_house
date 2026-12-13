@@ -72,6 +72,15 @@ class ResidentDashboardTest extends TestCase
         ]);
     }
 
+    public function test_dashboard_先週の担当が未確定の場合_先週の見込みに続けて今週の見込みを返すこと(): void
+    {
+        // The week of 2026-01-12 was never confirmed; the current week starts on 2026-01-19.
+        $this->confirm('2026-01-05', $this->first);
+        $this->travelTo(CarbonImmutable::parse('2026-01-25 12:00:00', 'Asia/Tokyo'));
+
+        $this->dashboardAs($this->first->user)->assertJsonPath('data.current_week.assignee.name', '三郎');
+    }
+
     public function test_dashboard_途中で退去する住人がいる場合_その週から順番を飛ばした見込みを返すこと(): void
     {
         $this->confirm('2026-01-05', $this->first);

@@ -34,8 +34,18 @@ class DutySchedule
         /** @var Collection<int, RotationMembership> $memberships */
         $memberships = RotationMembership::query()->with('user')->orderBy('position')->get();
 
+        $previous = DutyAssignment::query()
+            ->with('rotationMembership')
+            ->where('week_start_date', '<', $firstWeek->toDateString())
+            ->latest('week_start_date')
+            ->first();
+
+        // Weeks after the latest confirmed one before this week may not be confirmed yet (the scheduler did not run).
+        // They are projected too, so the current week continues from them, as DutyRotation::fillWeeksThrough does.
+        $startWeek = $previous === null ? $firstWeek : $previous->week_start_date->addWeek();
+
         $assignments = DutyAssignment::query()
-            ->whereBetween('week_start_date', [$firstWeek->toDateString(), $lastWeek->toDateString()])
+            ->whereBetween('week_start_date', [$startWeek->toDateString(), $lastWeek->toDateString()])
             ->get()
             ->keyBy(fn (DutyAssignment $assignment): string => $assignment->week_start_date->toDateString());
 
@@ -44,21 +54,22 @@ class DutySchedule
             ->get()
             ->keyBy(fn (NotificationSkip $skip): string => $skip->collection_date->toDateString());
 
-        $previousPosition = DutyAssignment::query()
-            ->with('rotationMembership')
-            ->where('week_start_date', '<', $firstWeek->toDateString())
-            ->latest('week_start_date')
-            ->first()
-            ?->rotationMembership
-            ->position;
+        $previousPosition = $previous?->rotationMembership->position;
 
         $weeks = [];
 
-        for ($week = $firstWeek; $week->lte($lastWeek); $week = $week->addWeek()) {
+        for ($week = $startWeek; $week->lte($lastWeek); $week = $week->addWeek()) {
             $assignment = $assignments->get($week->toDateString());
             $membership = $assignment !== null
                 ? $memberships->firstWhere('id', $assignment->rotation_membership_id)
                 : $this->project($memberships, $week, $previousPosition);
+
+            // A week nobody can take keeps the previous position, as DutyRotation does.
+            $previousPosition = $membership?->position ?? $previousPosition;
+
+            if ($week->lt($firstWeek)) {
+                continue;
+            }
 
             $weeks[] = new ScheduledWeek(
                 weekStart: $week,
@@ -66,9 +77,6 @@ class DutySchedule
                 confirmed: $assignment !== null,
                 collections: $this->collectionsOf($week, $skips),
             );
-
-            // A week nobody can take keeps the previous position, as DutyRotation does.
-            $previousPosition = $membership?->position ?? $previousPosition;
         }
 
         return $weeks;
