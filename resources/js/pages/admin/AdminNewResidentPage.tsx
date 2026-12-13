@@ -1,4 +1,4 @@
-import { Link } from '@tanstack/react-router';
+import { Link, useRouter } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
 import { Button } from '../../components/ui/Button';
 import { buttonClasses } from '../../components/ui/buttonClasses';
@@ -102,6 +102,13 @@ function AddResidentForm({ onAdded }: { onAdded: (resident: AdminResident) => vo
  */
 export function AdminNewResidentPage() {
     const [added, setAdded] = useState<AdminResident | null>(null);
+    const router = useRouter();
+
+    function handleAdded(resident: AdminResident) {
+        setAdded(resident);
+        // The list page keeps its loaded data; mark it stale so it shows the new resident.
+        void router.invalidate();
+    }
 
     if (added !== null) {
         return (
@@ -127,7 +134,7 @@ export function AdminNewResidentPage() {
             <p className="text-sm text-text-secondary">
                 追加すると、本人にパスワードを設定するための招待メールが届きます（有効期限は 7 日）。
             </p>
-            <AddResidentForm onAdded={setAdded} />
+            <AddResidentForm onAdded={handleAdded} />
             <Link to="/admin/residents" className="self-start text-sm text-text-secondary underline">
                 住人の一覧へ戻る
             </Link>
