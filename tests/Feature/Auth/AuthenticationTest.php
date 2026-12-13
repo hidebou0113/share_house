@@ -34,6 +34,7 @@ class AuthenticationTest extends TestCase
         $this->postJson('/api/login', [
             'email' => ' RESIDENT@EXAMPLE.COM ',
             'password' => self::PASSWORD,
+            'portal' => 'resident',
         ])->assertNoContent();
 
         $this->assertAuthenticatedAs($user);
@@ -56,18 +57,22 @@ class AuthenticationTest extends TestCase
         $unknownResponse = $this->postJson('/api/login', [
             'email' => 'unknown@example.com',
             'password' => self::PASSWORD,
+            'portal' => 'resident',
         ]);
         $wrongPasswordResponse = $this->postJson('/api/login', [
             'email' => $currentUser->email,
             'password' => 'wrong-password',
+            'portal' => 'resident',
         ]);
         $retiredResponse = $this->postJson('/api/login', [
             'email' => $retiredUser->email,
             'password' => self::PASSWORD,
+            'portal' => 'resident',
         ]);
         $futureResponse = $this->postJson('/api/login', [
             'email' => $futureUser->email,
             'password' => self::PASSWORD,
+            'portal' => 'resident',
         ]);
 
         $unknownResponse->assertUnprocessable()->assertJsonValidationErrors('email');
@@ -89,6 +94,7 @@ class AuthenticationTest extends TestCase
         $this->postJson('/api/login', [
             'email' => $user->email,
             'password' => self::PASSWORD,
+            'portal' => 'resident',
         ])->assertNoContent();
 
         $this->assertAuthenticatedAs($user);
@@ -103,6 +109,7 @@ class AuthenticationTest extends TestCase
         $this->postJson('/api/login', [
             'email' => $admin->email,
             'password' => self::PASSWORD,
+            'portal' => 'admin',
         ])->assertNoContent();
 
         $this->assertAuthenticatedAs($admin);
@@ -117,6 +124,7 @@ class AuthenticationTest extends TestCase
         $this->postJson('/api/login', [
             'email' => $admin->email,
             'password' => self::PASSWORD,
+            'portal' => 'admin',
         ])->assertNoContent();
 
         $this->getJson('/api/me')
@@ -124,6 +132,77 @@ class AuthenticationTest extends TestCase
             ->assertJsonPath('data.role', 'admin')
             ->assertJsonPath('data.move_in_date', null)
             ->assertJsonPath('data.move_out_date', null);
+    }
+
+    public function test_login_マスターが管理者のログイン画面から入った場合_ログインできること(): void
+    {
+        $master = User::factory()->master()->create(['password' => self::PASSWORD]);
+
+        $this->postJson('/api/login', [
+            'email' => $master->email,
+            'password' => self::PASSWORD,
+            'portal' => 'admin',
+        ])->assertNoContent();
+
+        $this->assertAuthenticatedAs($master);
+    }
+
+    public function test_login_住人が管理者のログイン画面から入った場合_パスワード誤りと同じエラー応答を返すこと(): void
+    {
+        $resident = $this->createResident(['email' => 'resident@example.com']);
+
+        $wrongPortalResponse = $this->postJson('/api/login', [
+            'email' => $resident->email,
+            'password' => self::PASSWORD,
+            'portal' => 'admin',
+        ]);
+        $wrongPasswordResponse = $this->postJson('/api/login', [
+            'email' => $resident->email,
+            'password' => 'wrong-password',
+            'portal' => 'admin',
+        ]);
+
+        $wrongPortalResponse->assertUnprocessable();
+        $this->assertSame($wrongPasswordResponse->json(), $wrongPortalResponse->json());
+        $this->assertGuest();
+    }
+
+    public function test_login_管理者が住人のログイン画面から入った場合_ログインできないこと(): void
+    {
+        $admin = User::factory()->admin()->create(['password' => self::PASSWORD]);
+
+        $this->postJson('/api/login', [
+            'email' => $admin->email,
+            'password' => self::PASSWORD,
+            'portal' => 'resident',
+        ])->assertUnprocessable()->assertJsonValidationErrors('email');
+
+        $this->assertGuest();
+    }
+
+    public function test_login_マスターが住人のログイン画面から入った場合_ログインできないこと(): void
+    {
+        $master = User::factory()->master()->create(['password' => self::PASSWORD]);
+
+        $this->postJson('/api/login', [
+            'email' => $master->email,
+            'password' => self::PASSWORD,
+            'portal' => 'resident',
+        ])->assertUnprocessable()->assertJsonValidationErrors('email');
+
+        $this->assertGuest();
+    }
+
+    public function test_login_ログイン画面の種類がない場合_ログインできないこと(): void
+    {
+        $user = $this->createResident();
+
+        $this->postJson('/api/login', [
+            'email' => $user->email,
+            'password' => self::PASSWORD,
+        ])->assertUnprocessable()->assertJsonValidationErrors('portal');
+
+        $this->assertGuest();
     }
 
     public function test_me_未ログインの場合_401を返すこと(): void
@@ -140,6 +219,7 @@ class AuthenticationTest extends TestCase
         $this->postJson('/api/login', [
             'email' => $user->email,
             'password' => self::PASSWORD,
+            'portal' => 'resident',
         ])->assertNoContent();
 
         $this->getJson('/api/me')
@@ -164,6 +244,7 @@ class AuthenticationTest extends TestCase
         $this->postJson('/api/login', [
             'email' => $user->email,
             'password' => self::PASSWORD,
+            'portal' => 'resident',
         ])->assertNoContent();
 
         $this->postJson('/api/logout')->assertNoContent();
@@ -181,6 +262,7 @@ class AuthenticationTest extends TestCase
         $this->postJson('/api/login', [
             'email' => $user->email,
             'password' => self::PASSWORD,
+            'portal' => 'resident',
         ])->assertNoContent();
 
         $user->move_out_date = '2026-11-30';
@@ -201,12 +283,14 @@ class AuthenticationTest extends TestCase
             $this->postJson('/api/login', [
                 'email' => ' UNKNOWN@EXAMPLE.COM ',
                 'password' => self::PASSWORD,
+                'portal' => 'resident',
             ])->assertUnprocessable();
         }
 
         $this->postJson('/api/login', [
             'email' => 'unknown@example.com',
             'password' => self::PASSWORD,
+            'portal' => 'resident',
         ])->assertTooManyRequests();
     }
 

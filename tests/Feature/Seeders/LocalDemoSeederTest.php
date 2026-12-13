@@ -68,7 +68,9 @@ class LocalDemoSeederTest extends TestCase
     {
         $this->runSeederIn('local');
 
-        $this->postJson('/api/login', ['email' => $email, 'password' => LocalDemoSeeder::PASSWORD])
+        $portal = $role === 'resident' ? 'resident' : 'admin';
+
+        $this->postJson('/api/login', ['email' => $email, 'password' => LocalDemoSeeder::PASSWORD, 'portal' => $portal])
             ->assertNoContent();
 
         $this->getJson('/api/me')->assertJsonPath('data.role', $role);

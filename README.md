@@ -143,7 +143,7 @@ Health APIは次のJSONを返します。
 ./vendor/bin/sail artisan db:seed --class=LocalDemoSeeder
 ```
 
-<http://localhost:8080/login> から、次のアカウントでログインできます。パスワードはすべて `local-demo-password` です。
+住人は <http://localhost:8080/resident/login>、マスターと管理者は <http://localhost:8080/admin/login> から、次のアカウントでログインできます。パスワードはすべて `local-demo-password` です。
 
 | メールアドレス | 役割 | 内容 |
 |---|---|---|

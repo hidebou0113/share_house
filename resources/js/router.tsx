@@ -15,6 +15,7 @@ import { AppShell } from './layouts/AppShell';
 import { RootLayout } from './layouts/RootLayout';
 import type { NavigationItem } from './layouts/navigation';
 import { homePathFor, isOperator, type AuthStore } from './lib/auth';
+import type { LoginPortal } from './lib/api';
 import { AdminHomePage } from './pages/admin/AdminHomePage';
 import { ResidentSchedulePage } from './pages/resident/ResidentSchedulePage';
 import { LineLinkRoutePage, LoginRoutePage, ResidentHomeRoutePage, SettingsRoutePage } from './pages/routePages';
@@ -48,20 +49,39 @@ const indexRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/',
     beforeLoad: ({ context }) => {
-        throw redirect({ to: context.user === null ? '/login' : homePathFor(context.user) });
+        throw redirect({ to: context.user === null ? '/resident/login' : homePathFor(context.user) });
     },
 });
 
-const loginRoute = createRoute({
+/**
+ * The login page before administrators and residents had separate ones. Old links open the residents' page.
+ */
+const legacyLoginRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/login',
-    beforeLoad: ({ context }) => {
-        if (context.user !== null) {
-            throw redirect({ to: homePathFor(context.user) });
-        }
+    beforeLoad: () => {
+        throw redirect({ to: '/resident/login' });
     },
-    component: LoginRoutePage,
 });
+
+/**
+ * A login page of one kind of account. These sit outside the guarded `/resident` and `/admin` pages.
+ */
+function createLoginRoute(portal: LoginPortal) {
+    return createRoute({
+        getParentRoute: () => rootRoute,
+        path: portal === 'admin' ? '/admin/login' : '/resident/login',
+        beforeLoad: ({ context }) => {
+            if (context.user !== null) {
+                throw redirect({ to: homePathFor(context.user) });
+            }
+        },
+        component: () => <LoginRoutePage portal={portal} />,
+    });
+}
+
+const residentLoginRoute = createLoginRoute('resident');
+const adminLoginRoute = createLoginRoute('admin');
 
 type LineLinkSearch = {
     linkToken?: string;
@@ -93,7 +113,7 @@ const residentRoute = createRoute({
     path: '/resident',
     beforeLoad: ({ context }) => {
         if (context.user === null) {
-            throw redirect({ to: '/login' });
+            throw redirect({ to: '/resident/login' });
         }
 
         if (context.user.role !== 'resident') {
@@ -131,7 +151,7 @@ const adminRoute = createRoute({
     path: '/admin',
     beforeLoad: ({ context }) => {
         if (context.user === null) {
-            throw redirect({ to: '/login' });
+            throw redirect({ to: '/admin/login' });
         }
 
         if (!isOperator(context.user)) {
@@ -151,7 +171,9 @@ const adminHomeRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
     indexRoute,
-    loginRoute,
+    legacyLoginRoute,
+    residentLoginRoute,
+    adminLoginRoute,
     lineLinkRoute,
     residentRoute.addChildren([residentHomeRoute, residentScheduleRoute, residentSettingsRoute]),
     adminRoute.addChildren([adminHomeRoute]),

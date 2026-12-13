@@ -1,5 +1,8 @@
 export type UserRole = 'master' | 'admin' | 'resident';
 
+/** The login page an account signs in from: `/admin/login` or `/resident/login`. */
+export type LoginPortal = 'admin' | 'resident';
+
 export type CurrentUser = {
     id: number;
     name: string;
@@ -81,15 +84,16 @@ export async function fetchCurrentUser(): Promise<CurrentUser | null> {
 }
 
 /**
- * Sign in with an email and password. Rejects with an ApiError whose status is 422 for wrong credentials.
+ * Sign in with an email and password from one of the login pages. Rejects with an ApiError whose status is 422 for
+ * wrong credentials, and also for an account of the other kind.
  */
-export async function logIn(email: string, password: string): Promise<CurrentUser> {
+export async function logIn(email: string, password: string, portal: LoginPortal): Promise<CurrentUser> {
     await prepareCsrfCookie();
 
     const response = await send('/api/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, portal }),
     });
 
     if (!response.ok) {

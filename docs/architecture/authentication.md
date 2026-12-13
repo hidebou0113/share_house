@@ -16,7 +16,7 @@ application.
 | Method | Path | Purpose |
 | --- | --- | --- |
 | GET | `/sanctum/csrf-cookie` | Initialize CSRF protection for the SPA |
-| POST | `/api/login` | Validate credentials and create a session |
+| POST | `/api/login` | Validate credentials and the login page (`portal`), and create a session |
 | GET | `/api/me` | Return the signed-in account's public fields (residents and administrators) |
 | POST | `/api/logout` | Invalidate the authenticated session |
 
@@ -29,9 +29,14 @@ application.
 5. `JapanClock` supplies today's Japanese calendar date and
    `User::canSignInOn()` verifies that the account may sign in: an administrator
    account always may, and a resident account may only while it is resident.
-6. Laravel regenerates the session ID to prevent session fixation.
-7. Every invalid email, password, future move-in, or completed move-out returns
-   the same validation response so the API does not reveal account state.
+6. `LoginPortal::admits()` verifies that the account belongs on the login page
+   it used (`portal`): `admin` (`/admin/login`) admits the master and
+   administrator accounts, `resident` (`/resident/login`) admits resident
+   accounts (#87).
+7. Laravel regenerates the session ID to prevent session fixation.
+8. Every invalid email, password, future move-in, completed move-out, or account
+   on the other login page returns the same validation response so the API does
+   not reveal account state or kind.
 
 When a resident account ceases to be resident after login, `EnsureActiveAccount`
 (`active.account`) logs it out, invalidates its session, and returns HTTP 401 on

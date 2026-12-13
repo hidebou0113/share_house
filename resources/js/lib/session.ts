@@ -1,6 +1,7 @@
 import { useNavigate, useRouteContext, useRouter } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { logOut, unlinkLine, type CurrentUser } from './api';
+import { loginPathFor } from './auth';
 
 /**
  * The signed-in account, for pages under the resident and administrator routes, which only signed-in accounts reach.
@@ -18,12 +19,13 @@ export function useCurrentUser(): CurrentUser {
 const LOG_OUT_FAILED = 'ログアウトできませんでした。時間をおいてもう一度お試しください。';
 
 /**
- * Sign out, forget the account, and go back to the login page.
+ * Sign out, forget the account, and go back to the login page of the account's kind.
  * When the server could not end the session, the page stays signed in and says so, so nobody leaves a shared device
  * believing they signed out.
  */
 export function useLogOut() {
     const { auth } = useRouteContext({ from: '__root__' });
+    const user = useCurrentUser();
     const navigate = useNavigate();
     const [loggingOut, setLoggingOut] = useState(false);
     const [failed, setFailed] = useState(false);
@@ -41,8 +43,9 @@ export function useLogOut() {
             return;
         }
 
+        const loginPath = loginPathFor(user);
         auth.signedOut();
-        await navigate({ to: '/login' });
+        await navigate({ to: loginPath });
     }
 
     return { loggingOut, error: failed ? LOG_OUT_FAILED : null, logOut: () => void handleLogOut() };

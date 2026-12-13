@@ -24,7 +24,9 @@ class AuthenticatedSessionController extends Controller
 
         $user = $request->user();
 
-        if (! $user instanceof User || ! $user->canSignInOn($clock->today())) {
+        // An account on the other kind of login page gets the same answer as a wrong password, so the page does not
+        // reveal which kind of account an email belongs to.
+        if (! $user instanceof User || ! $user->canSignInOn($clock->today()) || ! $request->portal()->admits($user)) {
             Auth::guard('web')->logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
