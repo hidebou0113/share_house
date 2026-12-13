@@ -93,15 +93,16 @@ class LineAccountLinker
 
     private function link(string $nonce, string $lineUserId, CarbonImmutable $now): bool
     {
-        return DB::transaction(function () use ($nonce, $lineUserId, $now): bool {
-            $linkNonce = LineAccountLinkNonce::findUsable($nonce, $now);
+        // Claimed on its own, before the transaction below, so the nonce stays used even when linking fails.
+        $linkNonce = LineAccountLinkNonce::findUsable($nonce, $now);
 
-            if ($linkNonce === null || ! $linkNonce->claim($now)) {
-                Log::info('LINE account link ignored: the nonce is unknown, expired, or already used.');
+        if ($linkNonce === null || ! $linkNonce->claim($now)) {
+            Log::info('LINE account link ignored: the nonce is unknown, expired, or already used.');
 
-                return false;
-            }
+            return false;
+        }
 
+        return DB::transaction(function () use ($linkNonce, $lineUserId): bool {
             $user = User::query()->lockForUpdate()->findOrFail($linkNonce->user_id);
 
             if ($user->role !== UserRole::Resident || ! $user->isResidentOn($this->clock->today())) {

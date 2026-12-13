@@ -6,6 +6,7 @@ import {
     Outlet,
     parseSearchWith,
     redirect,
+    stringifySearchWith,
     type RouterHistory,
 } from '@tanstack/react-router';
 import { CalendarDays, House, LayoutDashboard, Settings } from 'lucide-react';
@@ -162,9 +163,11 @@ export function createAppRouter(auth: AuthStore, history?: RouterHistory) {
         routeTree,
         context: { auth },
         history,
-        // Keep every query value as the exact string in the URL. The default parser reads values such as
-        // "12345" as JSON, which would turn an opaque token from LINE into a number.
+        // Keep every query value as the exact string in the URL, both when reading and when writing it back.
+        // The defaults treat values such as "12345" as JSON: reading turns an opaque token from LINE into a
+        // number, and writing wraps it in quotes.
         parseSearch: parseSearchWith((value) => value),
+        stringifySearch: stringifySearchWith(JSON.stringify),
     });
 }
 

@@ -8,6 +8,7 @@ use App\Support\LineAccountLinker;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
@@ -152,6 +153,31 @@ class LineAccountLinkingWebhookTest extends TestCase
 
         $this->assertNull($user->refresh()->line_user_id);
         $this->assertSame(self::LINE_USER_ID, $other->refresh()->line_user_id);
+    }
+
+    public function test_webhook_同時に別のユーザーが同じLINEアカウントを連携した場合_登録せずnonceを使用済みのままにすること(): void
+    {
+        $user = $this->resident();
+        $nonce = LineAccountLinkNonce::issueFor($user, now());
+        // Another user links the same LINE account between the check and the save.
+        User::saving(function (User $saving) use ($user): void {
+            if ($saving->is($user)) {
+                DB::table('users')->insert([
+                    'name' => 'Other',
+                    'email' => 'other@example.com',
+                    'password' => 'x',
+                    'role' => 'resident',
+                    'move_in_date' => '2026-01-05',
+                    'line_user_id' => self::LINE_USER_ID,
+                ]);
+            }
+        });
+
+        $this->postAccountLink('ok', $nonce)->assertOk();
+
+        $this->assertNull($user->refresh()->line_user_id);
+        $this->assertNotNull(LineAccountLinkNonce::query()->sole()->used_at);
+        Http::assertSent(fn (Request $request): bool => ($request['messages'][0]['text'] ?? null) === LineAccountLinker::NOT_LINKED_TEXT);
     }
 
     public function test_webhook_nonceのユーザーが退去済みの場合_登録しないこと(): void

@@ -210,6 +210,8 @@ describe('router', () => {
         const router = renderAt('/line/link?linkToken=12345678901234567890');
 
         await screen.findByRole('button', { name: '連携する' });
+        await router.navigate({ to: '/line/link', search: { linkToken: '12345678901234567890' } });
         expect(router.state.location.search).toEqual({ linkToken: '12345678901234567890' });
+        expect(router.state.location.href).toBe('/line/link?linkToken=12345678901234567890');
     });
 });
