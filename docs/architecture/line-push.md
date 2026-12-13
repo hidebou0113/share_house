@@ -97,8 +97,9 @@ handles tomorrow; `duty:status` shows such rows.
 ## Schedule and checking results
 
 `duty:notify` runs every 10 minutes from 20:00 to 22:50 Japan time
-(`routes/console.php`, `withoutOverlapping`): 18 runs, enough for
-`MAX_ATTEMPTS` retries. A run that finds the reminder already sent or failed
+(`routes/console.php`): 18 runs, enough for `MAX_ATTEMPTS` retries.
+`withoutOverlapping(9)` keeps a run that dies from holding its lock for the
+default 24 hours: the lock expires before the next run. A run that finds the reminder already sent or failed
 does nothing.
 
 No alert is sent to the administrator in v0.1. Failures are logged as warnings,

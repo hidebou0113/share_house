@@ -19,6 +19,11 @@ class DutyNotifyScheduleTest extends TestCase
         $this->assertTrue($event->withoutOverlapping);
     }
 
+    public function test_schedule_実行中に止まった場合_重複防止のロックが次の実行より前に切れること(): void
+    {
+        $this->assertSame(9, $this->dutyNotifyEvent()->expiresAt);
+    }
+
     /**
      * @return array<string, array{string, bool}>
      */
