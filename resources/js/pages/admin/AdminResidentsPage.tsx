@@ -1,13 +1,14 @@
-import { useLoaderData, useRouter } from '@tanstack/react-router';
-import { useState, type FormEvent } from 'react';
+import { Link, useLoaderData, useRouter } from '@tanstack/react-router';
+import { UserPlus } from 'lucide-react';
+import { useState } from 'react';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
-import { Field, Input } from '../../components/ui/Field';
+import { buttonClasses } from '../../components/ui/buttonClasses';
 import { List, ListRow } from '../../components/ui/List';
 import { Notice } from '../../components/ui/Notice';
 import { Section } from '../../components/ui/Section';
-import { ApiError, createResident, resendInvitation, type AdminResident } from '../../lib/api';
-import { monthDayWithWeekday, nextMonday, todayInJapan, weekLabel } from '../../lib/dates';
+import { ApiError, resendInvitation, type AdminResident } from '../../lib/api';
+import { monthDayWithWeekday, weekLabel } from '../../lib/dates';
 
 const FAILED = '保存できませんでした。時間をおいてもう一度お試しください。';
 
@@ -60,94 +61,6 @@ function ResidentRow({ resident, onResent }: { resident: AdminResident; onResent
     );
 }
 
-function AddResidentForm({ onAdded }: { onAdded: (resident: AdminResident) => void }) {
-    const today = todayInJapan();
-    const [name, setName] = useState('');
-    const [email, setEmail] = useState('');
-    const [moveInDate, setMoveInDate] = useState(today);
-    const [rotationStartsOn, setRotationStartsOn] = useState(nextMonday(today));
-    const [errors, setErrors] = useState<Record<string, string>>({});
-    const [failure, setFailure] = useState<string | null>(null);
-    const [submitting, setSubmitting] = useState(false);
-
-    function changeMoveInDate(value: string) {
-        setMoveInDate(value);
-
-        // Suggest the first open week: next week, or the week after the move-in when that is later.
-        if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-            const fromToday = nextMonday(today);
-            const fromMoveIn = nextMonday(value);
-            setRotationStartsOn(value <= today ? fromToday : fromMoveIn > fromToday ? fromMoveIn : fromToday);
-        }
-    }
-
-    async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-        event.preventDefault();
-        setSubmitting(true);
-        setErrors({});
-        setFailure(null);
-
-        try {
-            const resident = await createResident({ name, email, moveInDate, rotationStartsOn });
-            setName('');
-            setEmail('');
-            onAdded(resident);
-        } catch (caught) {
-            if (caught instanceof ApiError && caught.status === 422) {
-                setErrors({ ...caught.messages });
-            } else {
-                setFailure(FAILED);
-            }
-        } finally {
-            setSubmitting(false);
-        }
-    }
-
-    return (
-        <form className="flex max-w-md flex-col gap-5" onSubmit={(event) => void handleSubmit(event)} noValidate>
-            {failure !== null && <Notice tone="danger">{failure}</Notice>}
-            <Field label="名前" error={errors.name}>
-                <Input name="name" required value={name} onChange={(event) => setName(event.target.value)} />
-            </Field>
-            <Field label="メールアドレス" hint="招待メールを送ります。ログインに使います。" error={errors.email}>
-                <Input
-                    type="email"
-                    name="email"
-                    autoComplete="off"
-                    required
-                    value={email}
-                    onChange={(event) => setEmail(event.target.value)}
-                />
-            </Field>
-            <Field label="入居日" error={errors.move_in_date}>
-                <Input
-                    type="date"
-                    name="move_in_date"
-                    required
-                    value={moveInDate}
-                    onChange={(event) => changeMoveInDate(event.target.value)}
-                />
-            </Field>
-            <Field
-                label="当番に入る最初の週"
-                hint="その週の月曜日を選んでください。担当がまだ決まっていない週（ふつうは来週以降）から選べます。順番は最後になります。"
-                error={errors.rotation_starts_on}
-            >
-                <Input
-                    type="date"
-                    name="rotation_starts_on"
-                    required
-                    value={rotationStartsOn}
-                    onChange={(event) => setRotationStartsOn(event.target.value)}
-                />
-            </Field>
-            <Button type="submit" variant="operator" disabled={submitting}>
-                {submitting ? '追加しています…' : '追加して招待メールを送る'}
-            </Button>
-        </form>
-    );
-}
-
 type AdminResidentsPageProps = {
     residents: AdminResident[];
     /** Load the list again after a change. */
@@ -155,7 +68,7 @@ type AdminResidentsPageProps = {
 };
 
 /**
- * The residents, and the form that adds one and emails the invitation.
+ * The residents in rotation order. Adding one is on its own page.
  */
 export function AdminResidentsPage({ residents, onChanged }: AdminResidentsPageProps) {
     const [message, setMessage] = useState<string | null>(null);
@@ -168,6 +81,12 @@ export function AdminResidentsPage({ residents, onChanged }: AdminResidentsPageP
     return (
         <>
             {message !== null && <Notice tone="success">{message}</Notice>}
+            <div>
+                <Link to="/admin/residents/new" className={buttonClasses('operator')}>
+                    <UserPlus aria-hidden="true" className="size-4" />
+                    住人を追加する
+                </Link>
+            </div>
             <Section title="住人の一覧" description="当番の順番に並んでいます。">
                 {residents.length === 0 ? (
                     <p className="text-sm text-text-secondary">まだ住人がいません。</p>
@@ -179,20 +98,12 @@ export function AdminResidentsPage({ residents, onChanged }: AdminResidentsPageP
                     </List>
                 )}
             </Section>
-            <Section
-                title="住人を追加する"
-                description="追加すると、本人にパスワードを設定するための招待メールが届きます（有効期限は 7 日）。"
-            >
-                <AddResidentForm
-                    onAdded={(resident) => announce(`${resident.name}さんを追加し、招待メールを送りました。`)}
-                />
-            </Section>
         </>
     );
 }
 
 export function AdminResidentsRoutePage() {
-    const residents = useLoaderData({ from: '/admin/residents' });
+    const residents = useLoaderData({ from: '/admin/residents/' });
     const router = useRouter();
 
     return <AdminResidentsPage residents={residents} onChanged={() => void router.invalidate()} />;

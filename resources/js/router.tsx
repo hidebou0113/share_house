@@ -19,6 +19,7 @@ import type { NavigationItem } from './layouts/navigation';
 import { homePathFor, isOperator, PASSWORD_PAGES, type AuthStore } from './lib/auth';
 import { fetchAdminResidents, fetchResidentDashboard, type LoginPortal, type PasswordPurpose } from './lib/api';
 import { AdminHomePage } from './pages/admin/AdminHomePage';
+import { AdminNewResidentPage } from './pages/admin/AdminNewResidentPage';
 import { AdminResidentsRoutePage } from './pages/admin/AdminResidentsPage';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { ResetPasswordPage } from './pages/ResetPasswordPage';
@@ -250,6 +251,7 @@ const adminRoute = createRoute({
     component: () => (
         <AppShell
             items={adminNavigation}
+            pageTitles={{ '/admin/residents/new': '住人を追加する' }}
             sidebarFooter={<SidebarAccount />}
             headerAction={<HeaderLogOut />}
             banner={<OperatorBanner />}
@@ -266,6 +268,11 @@ const adminHomeRoute = createRoute({
 const adminResidentsRoute = createRoute({
     getParentRoute: () => adminRoute,
     path: '/residents',
+});
+
+const adminResidentListRoute = createRoute({
+    getParentRoute: () => adminResidentsRoute,
+    path: '/',
     loader: () => fetchAdminResidents(),
     component: AdminResidentsRoutePage,
     pendingComponent: () => (
@@ -276,6 +283,12 @@ const adminResidentsRoute = createRoute({
     errorComponent: () => (
         <Notice tone="danger">住人の一覧を読み込めませんでした。時間をおいてページを再読み込みしてください。</Notice>
     ),
+});
+
+const adminNewResidentRoute = createRoute({
+    getParentRoute: () => adminResidentsRoute,
+    path: '/new',
+    component: AdminNewResidentPage,
 });
 
 const routeTree = rootRoute.addChildren([
@@ -291,7 +304,10 @@ const routeTree = rootRoute.addChildren([
     setPasswordRoutes.admin,
     lineLinkRoute,
     residentRoute.addChildren([residentHomeRoute, residentScheduleRoute, residentSettingsRoute]),
-    adminRoute.addChildren([adminHomeRoute, adminResidentsRoute]),
+    adminRoute.addChildren([
+        adminHomeRoute,
+        adminResidentsRoute.addChildren([adminResidentListRoute, adminNewResidentRoute]),
+    ]),
 ]);
 
 export function createAppRouter(auth: AuthStore, history?: RouterHistory) {
