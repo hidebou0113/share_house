@@ -31,15 +31,14 @@ async function renderCalendar(overrides: Partial<ResidentCalendar> = {}) {
 }
 
 describe('ResidentSchedulePage', () => {
-    it('月を開いた場合、この月の当番を色の凡例として表示すること', async () => {
+    it('月を開いた場合、この月の当番を頭文字と名前の凡例として表示すること', async () => {
         await renderCalendar();
 
         const legend = screen.getByRole('list', { name: 'この月の当番' });
-        expect(
-            within(legend)
-                .getAllByRole('listitem')
-                .map((item) => item.textContent),
-        ).toEqual(['二郎', '三郎', '花子（あなた）']);
+        const names = within(legend)
+            .getAllByRole('listitem')
+            .map((item) => item.querySelector('span:not([aria-hidden])')?.textContent);
+        expect(names).toEqual(['二郎', '三郎', '花子（あなた）']);
     });
 
     it('収集日の場合、日付とゴミの種類を読み上げられるようにすること', async () => {
@@ -69,7 +68,7 @@ describe('ResidentSchedulePage', () => {
         ).toBeInTheDocument();
     });
 
-    it('収集日に自分が当番の場合、その日にあなたと表示すること', async () => {
+    it('収集日に自分が当番の場合、その日の頭文字に下線を引くこと', async () => {
         const weeks = [
             {
                 ...residentCalendar.weeks[2],
@@ -88,7 +87,7 @@ describe('ResidentSchedulePage', () => {
         await renderCalendar({ weeks });
 
         const day = screen.getByRole('gridcell', { name: '1月20日、燃えるゴミ、当番はあなた（予定）' });
-        expect(within(day).getByText('あなた')).toBeInTheDocument();
+        expect(within(day).getByText('花')).toHaveClass('underline');
     });
 
     it('前後の月がある場合、その月へのリンクを出すこと', async () => {

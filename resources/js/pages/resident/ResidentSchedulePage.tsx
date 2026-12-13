@@ -43,17 +43,22 @@ function MonthLink({ calendar, by, label }: { calendar: ResidentCalendar; by: -1
 
 /** Tailwind needs the class names written out, so each resident color is listed in full. */
 const PERSON_CLASSES = [
-    'bg-person-0 text-person-0-text border-person-0-text',
-    'bg-person-1 text-person-1-text border-person-1-text',
-    'bg-person-2 text-person-2-text border-person-2-text',
-    'bg-person-3 text-person-3-text border-person-3-text',
-    'bg-person-4 text-person-4-text border-person-4-text',
-    'bg-person-5 text-person-5-text border-person-5-text',
+    'bg-person-0 text-person-0-text',
+    'bg-person-1 text-person-1-text',
+    'bg-person-2 text-person-2-text',
+    'bg-person-3 text-person-3-text',
+    'bg-person-4 text-person-4-text',
+    'bg-person-5 text-person-5-text',
 ];
 
+/** The first letter of a name; days are too narrow for whole names, and the legend spells them out. */
+function initialOf(name: string): string {
+    return Array.from(name.trim())[0] ?? '?';
+}
+
 /**
- * A collection day as an event: who puts the garbage out, and which garbage. Colored per resident, like the
- * events of a calendar; the name is always written, so the color is never the only cue.
+ * A collection day as an event: who puts the garbage out, and which garbage. One color per resident, like the
+ * events of a calendar, with the resident's initial, so the color is never the only cue.
  */
 function DutyChip({ week, collection }: { week: DutyWeek; collection: CollectionDay }) {
     const assignee = week.assignee;
@@ -64,18 +69,18 @@ function DutyChip({ week, collection }: { week: DutyWeek; collection: Collection
             aria-hidden="true"
             title={assignee === null ? '当番は未定' : assignee.name}
             className={cn(
-                'flex w-full min-w-0 flex-col rounded-sm border-l-[3px] px-1 py-0.5 text-left text-[11px] leading-4',
+                'flex w-full min-w-0 flex-wrap items-center gap-x-1 overflow-hidden rounded-sm border px-1 py-0.5 text-[11px] leading-4',
                 assignee === null
-                    ? 'border-border-strong bg-background text-text-secondary'
+                    ? 'border-transparent bg-background text-text-secondary'
                     : PERSON_CLASSES[assignee.color % PERSON_CLASSES.length],
-                !week.confirmed && assignee !== null && 'border border-dashed border-l-[3px]',
+                assignee !== null && (week.confirmed ? 'border-transparent' : 'border-dashed border-current'),
                 collection.skipped && 'opacity-60',
             )}
         >
-            <span className={cn('truncate', mine ? 'font-bold' : 'font-medium')}>
-                {assignee === null ? '未定' : mine ? 'あなた' : assignee.name}
+            <span className={cn(mine ? 'font-bold underline' : 'font-semibold')}>
+                {assignee === null ? '未定' : initialOf(assignee.name)}
             </span>
-            <span className={cn('flex items-center gap-0.5 truncate', collection.skipped && 'line-through')}>
+            <span className={cn('flex items-center gap-0.5 whitespace-nowrap', collection.skipped && 'line-through')}>
                 {SHORT_LABELS[collection.garbage_type]}
                 {collection.reported && <Check className="size-3 shrink-0" />}
             </span>
@@ -154,17 +159,21 @@ function PeopleLegend({ weeks }: { weeks: DutyWeek[] }) {
     }
 
     return (
-        <ul aria-label="この月の当番" className="flex flex-wrap gap-2">
+        <ul aria-label="この月の当番" className="flex flex-wrap gap-x-4 gap-y-2">
             {[...people.values()].map((person) => (
-                <li
-                    key={person.color}
-                    className={cn(
-                        'rounded-sm border-l-[3px] px-2 py-0.5 text-[13px]',
-                        PERSON_CLASSES[person.color % PERSON_CLASSES.length],
-                        person.is_me ? 'font-bold' : 'font-medium',
-                    )}
-                >
-                    {person.is_me ? `${person.name}（あなた）` : person.name}
+                <li key={person.color} className="flex items-center gap-2 text-[13px] text-text-primary">
+                    <span
+                        aria-hidden="true"
+                        className={cn(
+                            'inline-flex size-6 items-center justify-center rounded-full text-xs font-semibold',
+                            PERSON_CLASSES[person.color % PERSON_CLASSES.length],
+                        )}
+                    >
+                        {initialOf(person.name)}
+                    </span>
+                    <span className={cn(person.is_me && 'font-bold')}>
+                        {person.is_me ? `${person.name}（あなた）` : person.name}
+                    </span>
                 </li>
             ))}
         </ul>
@@ -240,6 +249,10 @@ export function ResidentSchedulePage({ calendar }: ResidentSchedulePageProps) {
                 <div className="flex gap-2">
                     <dt className="font-medium">点線の枠</dt>
                     <dd>まだ確定していない週の当番。今の順番から計算しています</dd>
+                </div>
+                <div className="flex gap-2">
+                    <dt className="font-medium">下線</dt>
+                    <dd>あなたが当番の日</dd>
                 </div>
                 <div className="flex items-center gap-2">
                     <dt className="font-medium">
