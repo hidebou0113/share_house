@@ -74,7 +74,7 @@ class CreateUserCommand extends Command
                 'nullable',
                 'date_format:Y-m-d',
             ],
-            'password' => ['required', 'string', 'confirmed', Password::min(12)],
+            'password' => ['required', 'string', 'confirmed', Password::defaults()],
         ]);
 
         if ($validator->fails()) {

@@ -3,6 +3,7 @@ import { Button } from '../components/ui/Button';
 import { Field, Input } from '../components/ui/Field';
 import { Notice } from '../components/ui/Notice';
 import { ApiError, logIn, type CurrentUser, type LoginPortal } from '../lib/api';
+import { PASSWORD_PAGES } from '../lib/auth';
 
 type LoginPageProps = {
     portal: LoginPortal;
@@ -83,6 +84,9 @@ export function LoginPage({ portal, onSignedIn, notice }: LoginPageProps) {
                     {submitting ? 'ログインしています…' : 'ログイン'}
                 </Button>
             </form>
+            <a href={PASSWORD_PAGES[portal].forgot} className="self-center text-sm text-primary underline">
+                パスワードを忘れた場合
+            </a>
         </main>
     );
 }

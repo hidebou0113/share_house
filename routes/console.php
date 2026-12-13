@@ -31,3 +31,8 @@ Schedule::command('duty:notify')
     ->timezone(JapanClock::TIMEZONE)
     // A run that dies keeps its lock for 9 minutes only, so the next run 10 minutes later is not skipped.
     ->withoutOverlapping(9);
+
+// Sends queued mail, such as password reset links, so production needs only the scheduler's cron entry.
+Schedule::command('queue:work --stop-when-empty --max-time=50')
+    ->everyMinute()
+    ->withoutOverlapping(2);

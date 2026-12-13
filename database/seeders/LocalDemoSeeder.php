@@ -22,7 +22,7 @@ use RuntimeException;
  */
 class LocalDemoSeeder extends Seeder
 {
-    public const PASSWORD = 'local-demo-password';
+    public const PASSWORD = 'local-demo-password-1';
 
     /**
      * Residents in rotation order: email local part, name, and whether a LINE account is linked.

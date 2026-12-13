@@ -143,7 +143,7 @@ Health APIは次のJSONを返します。
 ./vendor/bin/sail artisan db:seed --class=LocalDemoSeeder
 ```
 
-住人は <http://localhost:8080/resident/login>、マスターと管理者は <http://localhost:8080/admin/login> から、次のアカウントでログインできます。パスワードはすべて `local-demo-password` です。
+住人は <http://localhost:8080/resident/login>、マスターと管理者は <http://localhost:8080/admin/login> から、次のアカウントでログインできます。パスワードはすべて `local-demo-password-1` です。
 
 | メールアドレス | 役割 | 内容 |
 |---|---|---|
@@ -160,6 +160,12 @@ LINE の ID は形式だけ正しい仮のものなので、本物の LINE に�
 ```bash
 ./vendor/bin/sail artisan duty:notify --dry-run
 ./vendor/bin/sail artisan duty:status
+```
+
+パスワードを忘れた場合の再設定メールは、キューに入ってから送られます。ローカルでは送信されず `storage/logs/laravel.log` に書き出されるので、キューを処理してからログの中の再設定リンクをブラウザで開いて確認します。
+
+```bash
+./vendor/bin/sail artisan queue:work --stop-when-empty
 ```
 
 本番では、このシーダーは使いません。最初のアカウントは `php artisan app:create-user` で、役割に `master` を選んで作ります。

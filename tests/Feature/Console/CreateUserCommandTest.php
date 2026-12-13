@@ -20,8 +20,8 @@ class CreateUserCommandTest extends TestCase
             ->expectsQuestion('Email', 'RESIDENT@EXAMPLE.COM')
             ->expectsChoice('Role', 'resident', ['master', 'admin', 'resident'])
             ->expectsQuestion('Move-in date (YYYY-MM-DD)', '2026-01-05')
-            ->expectsQuestion('Password', 'a-secure-password')
-            ->expectsQuestion('Confirm password', 'a-secure-password')
+            ->expectsQuestion('Password', 'a-secure-password-2026')
+            ->expectsQuestion('Confirm password', 'a-secure-password-2026')
             ->expectsOutputToContain('User created successfully.')
             ->assertSuccessful();
 
@@ -32,8 +32,8 @@ class CreateUserCommandTest extends TestCase
         $this->assertSame(UserRole::Resident, $user->role);
         $this->assertSame('2026-01-05', $user->move_in_date->toDateString());
         $this->assertNull($user->move_out_date);
-        $this->assertTrue(Hash::check('a-secure-password', $user->password));
-        $this->assertNotSame('a-secure-password', $user->password);
+        $this->assertTrue(Hash::check('a-secure-password-2026', $user->password));
+        $this->assertNotSame('a-secure-password-2026', $user->password);
     }
 
     public function test_createUser_管理者の情報を入力した場合_入居日を聞かずに作成すること(): void
@@ -43,8 +43,8 @@ class CreateUserCommandTest extends TestCase
             ->expectsQuestion('Email', 'admin@example.com')
             ->expectsChoice('Role', 'admin', ['master', 'admin', 'resident'])
             ->doesntExpectOutputToContain('Move-in date')
-            ->expectsQuestion('Password', 'a-secure-password')
-            ->expectsQuestion('Confirm password', 'a-secure-password')
+            ->expectsQuestion('Password', 'a-secure-password-2026')
+            ->expectsQuestion('Confirm password', 'a-secure-password-2026')
             ->expectsOutputToContain('User created successfully.')
             ->assertSuccessful();
 
@@ -62,8 +62,8 @@ class CreateUserCommandTest extends TestCase
             ->expectsQuestion('Email', 'master@example.com')
             ->expectsChoice('Role', 'master', ['master', 'admin', 'resident'])
             ->doesntExpectOutputToContain('Move-in date')
-            ->expectsQuestion('Password', 'a-secure-password')
-            ->expectsQuestion('Confirm password', 'a-secure-password')
+            ->expectsQuestion('Password', 'a-secure-password-2026')
+            ->expectsQuestion('Confirm password', 'a-secure-password-2026')
             ->expectsOutputToContain('User created successfully.')
             ->assertSuccessful();
 
@@ -91,8 +91,8 @@ class CreateUserCommandTest extends TestCase
             ->expectsQuestion('Email', 'resident@example.com')
             ->expectsChoice('Role', 'resident', ['master', 'admin', 'resident'])
             ->expectsQuestion('Move-in date (YYYY-MM-DD)', '')
-            ->expectsQuestion('Password', 'a-secure-password')
-            ->expectsQuestion('Confirm password', 'a-secure-password')
+            ->expectsQuestion('Password', 'a-secure-password-2026')
+            ->expectsQuestion('Confirm password', 'a-secure-password-2026')
             ->assertFailed();
 
         $this->assertDatabaseCount('users', 0);
@@ -123,8 +123,8 @@ class CreateUserCommandTest extends TestCase
             ->expectsQuestion('Email', 'resident@example.com')
             ->expectsChoice('Role', 'resident', ['master', 'admin', 'resident'])
             ->expectsQuestion('Move-in date (YYYY-MM-DD)', '2026-02-30')
-            ->expectsQuestion('Password', 'a-secure-password')
-            ->expectsQuestion('Confirm password', 'a-secure-password')
+            ->expectsQuestion('Password', 'a-secure-password-2026')
+            ->expectsQuestion('Confirm password', 'a-secure-password-2026')
             ->assertFailed();
 
         $this->assertDatabaseCount('users', 0);
@@ -139,6 +139,19 @@ class CreateUserCommandTest extends TestCase
             ->expectsQuestion('Move-in date (YYYY-MM-DD)', '2026-02-02')
             ->expectsQuestion('Password', 'short')
             ->expectsQuestion('Confirm password', 'different')
+            ->assertFailed();
+
+        $this->assertDatabaseCount('users', 0);
+    }
+
+    public function test_createUser_数字を含まないパスワードの場合_ユーザーを作成しないこと(): void
+    {
+        $this->artisan('app:create-user')
+            ->expectsQuestion('Name', 'Admin')
+            ->expectsQuestion('Email', 'admin@example.com')
+            ->expectsChoice('Role', 'admin', ['master', 'admin', 'resident'])
+            ->expectsQuestion('Password', 'only-letters-password')
+            ->expectsQuestion('Confirm password', 'only-letters-password')
             ->assertFailed();
 
         $this->assertDatabaseCount('users', 0);
