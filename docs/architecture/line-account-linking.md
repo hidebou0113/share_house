@@ -78,7 +78,9 @@ become `LineApiException`, whose message never contains the token or the body.
 LINE asks that users can unlink at any time and are told so when they link.
 
 - `DELETE /api/resident/line-link` clears the signed-in resident's
-  `users.line_user_id`. The settings screen that calls it is #50.
+  `users.line_user_id`. The settings screen calls it after one confirmation.
+- `GET /api/me` returns only `line_linked` (true or false), never the LINE user
+  ID itself.
 - `line:unlink-moved-out` runs every day at 00:15 Japan time and clears
   `line_user_id` for accounts whose move-out date has passed. A resident is still
   resident on the move-out date, so the reminder for that day can still be sent.

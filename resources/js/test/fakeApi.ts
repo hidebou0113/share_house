@@ -8,6 +8,7 @@ export const resident: CurrentUser = {
     role: 'resident',
     move_in_date: '2026-01-05',
     move_out_date: null,
+    line_linked: false,
 };
 
 export const admin: CurrentUser = {
@@ -17,6 +18,7 @@ export const admin: CurrentUser = {
     role: 'admin',
     move_in_date: null,
     move_out_date: null,
+    line_linked: false,
 };
 
 type Handler = (init: RequestInit | undefined) => Response | Promise<Response>;

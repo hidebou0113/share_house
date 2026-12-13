@@ -16,9 +16,8 @@ import { AppShell } from './layouts/AppShell';
 import type { NavigationItem } from './layouts/navigation';
 import { homePathFor, type AuthStore } from './lib/auth';
 import { AdminHomePage } from './pages/admin/AdminHomePage';
-import { ResidentHomePage } from './pages/resident/ResidentHomePage';
 import { ResidentSchedulePage } from './pages/resident/ResidentSchedulePage';
-import { LineLinkRoutePage, LoginRoutePage, SettingsRoutePage } from './pages/routePages';
+import { LineLinkRoutePage, LoginRoutePage, ResidentHomeRoutePage, SettingsRoutePage } from './pages/routePages';
 
 export type RouterContext = {
     auth: AuthStore;
@@ -107,7 +106,7 @@ const residentRoute = createRoute({
 const residentHomeRoute = createRoute({
     getParentRoute: () => residentRoute,
     path: '/',
-    component: ResidentHomePage,
+    component: ResidentHomeRoutePage,
 });
 
 const residentScheduleRoute = createRoute({
