@@ -152,6 +152,7 @@ class AuthenticationTest extends TestCase
                     'role' => 'resident',
                     'move_in_date' => '2026-01-05',
                     'move_out_date' => null,
+                    'line_linked' => false,
                 ],
             ]);
     }

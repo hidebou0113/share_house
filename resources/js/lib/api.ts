@@ -7,6 +7,8 @@ export type CurrentUser = {
     role: UserRole;
     move_in_date: string | null;
     move_out_date: string | null;
+    /** Whether duty reminders can reach the account on LINE. */
+    line_linked: boolean;
 };
 
 /**
@@ -135,4 +137,17 @@ export async function startLineLink(linkToken: string): Promise<string> {
     const body = (await response.json()) as { data: { redirect_url: string } };
 
     return body.data.redirect_url;
+}
+
+/**
+ * Unlink the signed-in resident's LINE account, so reminders are no longer sent to it.
+ */
+export async function unlinkLine(): Promise<void> {
+    await prepareCsrfCookie();
+
+    const response = await send('/api/resident/line-link', { method: 'DELETE' });
+
+    if (!response.ok) {
+        throw new ApiError(response.status, 'Could not unlink the LINE account.');
+    }
 }

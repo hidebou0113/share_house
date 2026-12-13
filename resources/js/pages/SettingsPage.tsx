@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Button } from '../components/ui/Button';
 import { Notice } from '../components/ui/Notice';
 import { List, ListRow } from '../components/ui/List';
@@ -9,11 +10,15 @@ type SettingsPageProps = {
     onLogOut: () => void;
     loggingOut: boolean;
     error: string | null;
+    /** Shown above the account section, such as the LINE link state. */
+    lineLink?: ReactNode;
 };
 
-export function SettingsPage({ user, onLogOut, loggingOut, error }: SettingsPageProps) {
+export function SettingsPage({ user, onLogOut, loggingOut, error, lineLink }: SettingsPageProps) {
     return (
-        <Section title="アカウント">
+        <>
+            {lineLink}
+            <Section title="アカウント">
             <List>
                 <ListRow className="justify-between">
                     <span className="text-text-secondary">名前</span>
@@ -30,6 +35,7 @@ export function SettingsPage({ user, onLogOut, loggingOut, error }: SettingsPage
                     ログアウト
                 </Button>
             </div>
-        </Section>
+            </Section>
+        </>
     );
 }

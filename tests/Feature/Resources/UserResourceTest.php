@@ -33,4 +33,24 @@ class UserResourceTest extends TestCase
         $this->assertSame('2026-01-05', $data['move_in_date']);
         $this->assertSame('2026-03-31', $data['move_out_date']);
     }
+
+    public function test_toArray_LINEと連携済みの場合_line_linkedをtrueにしLINEのユーザーIDは返さないこと(): void
+    {
+        $user = User::factory()->lineLinked()->make();
+
+        $data = UserResource::make($user)->toArray(Request::create('/api/me'));
+
+        $this->assertTrue($data['line_linked']);
+        $this->assertNotContains($user->line_user_id, $data);
+        $this->assertArrayNotHasKey('line_user_id', $data);
+    }
+
+    public function test_toArray_LINEと未連携の場合_line_linkedをfalseにすること(): void
+    {
+        $user = User::factory()->make(['line_user_id' => null]);
+
+        $data = UserResource::make($user)->toArray(Request::create('/api/me'));
+
+        $this->assertFalse($data['line_linked']);
+    }
 }

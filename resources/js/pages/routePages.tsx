@@ -1,7 +1,9 @@
 import { useNavigate, useRouteContext, useRouter, useSearch } from '@tanstack/react-router';
 import { homePathFor } from '../lib/auth';
-import { useCurrentUser, useLogOut } from '../lib/session';
+import { lineFriendUrl, useCurrentUser, useLineUnlink, useLogOut } from '../lib/session';
 import { LineLinkPage } from './LineLinkPage';
+import { LineLinkSection } from './LineLinkSection';
+import { ResidentHomePage } from './resident/ResidentHomePage';
 import { LoginPage } from './LoginPage';
 import { SettingsPage } from './SettingsPage';
 
@@ -28,8 +30,27 @@ export function LoginRoutePage() {
 export function SettingsRoutePage() {
     const user = useCurrentUser();
     const { loggingOut, error, logOut: handleLogOut } = useLogOut();
+    const { unlinking, error: unlinkError, unlink } = useLineUnlink();
 
-    return <SettingsPage user={user} onLogOut={handleLogOut} loggingOut={loggingOut} error={error} />;
+    return (
+        <SettingsPage
+            user={user}
+            onLogOut={handleLogOut}
+            loggingOut={loggingOut}
+            error={error}
+            lineLink={
+                user.role === 'resident' ? (
+                    <LineLinkSection
+                        linked={user.line_linked}
+                        friendUrl={lineFriendUrl()}
+                        onUnlink={unlink}
+                        unlinking={unlinking}
+                        error={unlinkError}
+                    />
+                ) : undefined
+            }
+        />
+    );
 }
 
 /**
@@ -53,4 +74,13 @@ export function LineLinkRoutePage() {
     }
 
     return <LineLinkPage user={user} linkToken={linkToken} />;
+}
+
+/**
+ * The resident's home page, which asks a resident without a LINE link to link first.
+ */
+export function ResidentHomeRoutePage() {
+    const user = useCurrentUser();
+
+    return <ResidentHomePage lineLinked={user.line_linked} />;
 }

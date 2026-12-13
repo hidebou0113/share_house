@@ -32,6 +32,28 @@ describe('createAuthStore', () => {
     });
 });
 
+describe('refresh', () => {
+    it('読み直した場合、新しいアカウントの状態を返すこと', async () => {
+        const load = vi.fn().mockResolvedValueOnce(resident).mockResolvedValueOnce({ ...resident, line_linked: true });
+        const auth = createAuthStore(load);
+        await auth.currentUser();
+
+        await auth.refresh();
+
+        await expect(auth.currentUser()).resolves.toEqual({ ...resident, line_linked: true });
+    });
+
+    it('読み直しに失敗した場合、前のアカウントの状態を残すこと', async () => {
+        const load = vi.fn().mockResolvedValueOnce(resident).mockRejectedValueOnce(new Error('offline'));
+        const auth = createAuthStore(load);
+        await auth.currentUser();
+
+        await auth.refresh();
+
+        await expect(auth.currentUser()).resolves.toEqual(resident);
+    });
+});
+
 describe('homePathFor', () => {
     it('管理者の場合、/adminを返すこと', () => {
         expect(homePathFor(admin)).toBe('/admin');

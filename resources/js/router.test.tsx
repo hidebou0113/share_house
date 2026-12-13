@@ -214,4 +214,49 @@ describe('router', () => {
         expect(router.state.location.search).toEqual({ linkToken: '12345678901234567890' });
         expect(router.state.location.href).toBe('/line/link?linkToken=12345678901234567890');
     });
+
+    it('LINEと未連携の住人がホームを開いた場合、連携を促すお知らせを出すこと', async () => {
+        stubApi(signedInAs(resident));
+
+        renderAt('/resident');
+
+        expect(await screen.findByText('LINE連携をすると当番の通知が届きます')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: '連携する' })).toHaveAttribute('href', '/resident/settings');
+    });
+
+    it('LINEと連携済みの住人がホームを開いた場合、連携を促すお知らせを出さないこと', async () => {
+        stubApi(signedInAs({ ...resident, line_linked: true }));
+
+        renderAt('/resident');
+
+        await screen.findByText('ホーム画面は準備中です');
+        expect(screen.queryByText('LINE連携をすると当番の通知が届きます')).not.toBeInTheDocument();
+    });
+
+    it('設定画面でLINE連携を解除した場合、未連携の表示に変わること', async () => {
+        const fetchMock = stubApi({
+            ...signedInAs({ ...resident, line_linked: true }),
+            'GET /sanctum/csrf-cookie': () => noContent(),
+            'DELETE /api/resident/line-link': () => noContent(),
+        });
+        renderAt('/resident/settings');
+
+        fireEvent.click(await screen.findByRole('button', { name: '連携を解除する' }));
+        fireEvent.click(screen.getByRole('button', { name: '解除する' }));
+
+        expect(await screen.findByText('未連携')).toBeInTheDocument();
+        expect(fetchMock).toHaveBeenCalledWith('/api/resident/line-link', expect.objectContaining({ method: 'DELETE' }));
+    });
+
+    it('LINEアプリで連携してからタブに戻った場合、連携済みの表示に変わること', async () => {
+        let linked = false;
+        stubApi({ 'GET /api/me': () => json(200, { data: { ...resident, line_linked: linked } }) });
+        renderAt('/resident/settings');
+        await screen.findByText('未連携');
+
+        linked = true;
+        document.dispatchEvent(new Event('visibilitychange'));
+
+        expect(await screen.findByText('連携済み')).toBeInTheDocument();
+    });
 });
