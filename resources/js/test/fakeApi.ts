@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import type { CurrentUser, ResidentDashboard } from '../lib/api';
+import type { CurrentUser, ResidentCalendar, ResidentDashboard } from '../lib/api';
 
 export const resident: CurrentUser = {
     id: 1,
@@ -62,6 +62,7 @@ export const residentDashboard: ResidentDashboard = {
         garbage_label: '燃えるゴミ',
         skipped: false,
         skip_reason: null,
+        reported: false,
     },
     upcoming_weeks: [
         {
@@ -75,6 +76,7 @@ export const residentDashboard: ResidentDashboard = {
                     garbage_label: '燃えるゴミ',
                     skipped: false,
                     skip_reason: null,
+                    reported: false,
                 },
             ],
         },
@@ -89,6 +91,7 @@ export const residentDashboard: ResidentDashboard = {
                     garbage_label: '燃えるゴミ',
                     skipped: true,
                     skip_reason: '祝日',
+                    reported: false,
                 },
             ],
         },
@@ -102,6 +105,17 @@ export const residentDashboard: ResidentDashboard = {
 };
 
 /** Requests every page test may make without listing them. */
+/**
+ * January 2026 with 二郎 on duty in the week of 2026-01-05 and the signed-in resident (花子) the week after.
+ */
+export const residentCalendar: ResidentCalendar = {
+    month: '2026-01',
+    today: '2026-01-11',
+    min_month: '2025-01',
+    max_month: '2026-07',
+    weeks: residentDashboard.upcoming_weeks,
+};
+
 const defaultHandlers: Record<string, Handler> = {
     'GET /api/resident/dashboard': () => json(200, { data: residentDashboard }),
 };

@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Enums\GarbageType;
 use App\Models\DutyAssignment;
+use App\Models\DutyReport;
 use App\Models\NotificationSkip;
 use App\Models\RotationMembership;
 use Carbon\CarbonImmutable;
@@ -28,8 +29,17 @@ class DutySchedule
      */
     public function weeks(int $count): array
     {
-        $firstWeek = $this->currentWeek();
-        $lastWeek = $firstWeek->addWeeks($count - 1);
+        return $this->between($this->currentWeek(), $this->currentWeek()->addWeeks($count - 1));
+    }
+
+    /**
+     * The weeks from `$firstWeek` to `$lastWeek`, both Mondays. Earlier weeks show what was confirmed; a week not
+     * confirmed is projected, and a week before the rotation started has nobody.
+     *
+     * @return list<ScheduledWeek>
+     */
+    public function between(CarbonImmutable $firstWeek, CarbonImmutable $lastWeek): array
+    {
 
         /** @var Collection<int, RotationMembership> $memberships */
         $memberships = RotationMembership::query()->with('user')->orderBy('position')->get();
@@ -54,6 +64,12 @@ class DutySchedule
             ->get()
             ->keyBy(fn (NotificationSkip $skip): string => $skip->collection_date->toDateString());
 
+        $reportedDates = DutyReport::query()
+            ->whereBetween('collection_date', [$firstWeek->toDateString(), $lastWeek->addDays(6)->toDateString()])
+            ->pluck('collection_date')
+            ->map(fn (CarbonImmutable $date): string => $date->toDateString())
+            ->flip();
+
         $previousPosition = $previous?->rotationMembership->position;
 
         $weeks = [];
@@ -75,7 +91,7 @@ class DutySchedule
                 weekStart: $week,
                 membership: $membership,
                 confirmed: $assignment !== null,
-                collections: $this->collectionsOf($week, $skips),
+                collections: $this->collectionsOf($week, $skips, $reportedDates),
             );
         }
 
@@ -104,9 +120,10 @@ class DutySchedule
 
     /**
      * @param  Collection<string, NotificationSkip>  $skips
-     * @return list<array{date: CarbonImmutable, garbageType: GarbageType, skipReason: string|null, skipped: bool}>
+     * @param  Collection<string, int>  $reportedDates
+     * @return list<array{date: CarbonImmutable, garbageType: GarbageType, skipReason: string|null, skipped: bool, reported: bool}>
      */
-    private function collectionsOf(CarbonImmutable $week, Collection $skips): array
+    private function collectionsOf(CarbonImmutable $week, Collection $skips, Collection $reportedDates): array
     {
         $collections = [];
 
@@ -124,6 +141,7 @@ class DutySchedule
                 'garbageType' => $garbageType,
                 'skipReason' => $skip?->reason,
                 'skipped' => $skip !== null,
+                'reported' => $reportedDates->has($day->toDateString()),
             ];
         }
 

@@ -3,7 +3,8 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { describe, expect, it } from 'vitest';
 import { createAuthStore } from './lib/auth';
 import { createAppRouter } from './router';
-import { admin, json, master, noContent, resident, stubApi } from './test/fakeApi';
+import { todayInJapan } from './lib/dates';
+import { admin, json, master, noContent, resident, residentCalendar, stubApi } from './test/fakeApi';
 
 function renderAt(path: string) {
     const router = createAppRouter(createAuthStore(), createMemoryHistory({ initialEntries: [path] }));
@@ -146,7 +147,9 @@ describe('router', () => {
         expect(router.state.location.pathname).toBe('/resident');
         expect(fetchMock).toHaveBeenCalledWith(
             '/api/login',
-            expect.objectContaining({ body: JSON.stringify({ email: resident.email, password: 'password', portal: 'resident' }) }),
+            expect.objectContaining({
+                body: JSON.stringify({ email: resident.email, password: 'password', portal: 'resident' }),
+            }),
         );
     });
 
@@ -209,7 +212,9 @@ describe('router', () => {
 
         fireEvent.click(within(await screen.findByRole('main')).getByRole('button', { name: 'ログアウト' }));
 
-        expect(await screen.findByText('ログアウトできませんでした。時間をおいてもう一度お試しください。')).toBeInTheDocument();
+        expect(
+            await screen.findByText('ログアウトできませんでした。時間をおいてもう一度お試しください。'),
+        ).toBeInTheDocument();
         expect(router.state.location.pathname).toBe('/resident/settings');
     });
 
@@ -230,11 +235,15 @@ describe('router', () => {
     });
 
     it('住人の下の階層を開いた場合、そのページのナビにだけaria-current=pageを付けること', async () => {
-        stubApi(signedInAs(resident));
+        stubApi({
+            ...signedInAs(resident),
+            [`GET /api/resident/calendar?month=${todayInJapan().slice(0, 7)}`]: () =>
+                json(200, { data: residentCalendar }),
+        });
 
         renderAt('/resident/schedule');
 
-        await screen.findByText('予定は準備中です');
+        await screen.findByRole('heading', { name: '2026年1月' });
         await waitFor(() => {
             const current = document.querySelectorAll('[aria-current="page"]');
 
@@ -313,7 +322,10 @@ describe('router', () => {
         fireEvent.click(screen.getByRole('button', { name: '解除する' }));
 
         expect(await screen.findByText('未連携')).toBeInTheDocument();
-        expect(fetchMock).toHaveBeenCalledWith('/api/resident/line-link', expect.objectContaining({ method: 'DELETE' }));
+        expect(fetchMock).toHaveBeenCalledWith(
+            '/api/resident/line-link',
+            expect.objectContaining({ method: 'DELETE' }),
+        );
     });
 
     it('LINEアプリで連携してからタブに戻った場合、連携済みの表示に変わること', async () => {

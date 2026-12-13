@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\ResidentInvitationController;
 use App\Http\Controllers\Auth\CurrentUserController;
 use App\Http\Controllers\Line\LineLinkController;
 use App\Http\Controllers\Line\LineWebhookController;
+use App\Http\Controllers\Resident\ResidentCalendarController;
 use App\Http\Controllers\Resident\ResidentDashboardController;
 use App\Http\Middleware\VerifyLineSignature;
 use Illuminate\Support\Facades\Route;
@@ -20,6 +21,7 @@ Route::get('/me', CurrentUserController::class)
 
 Route::prefix('resident')->middleware('resident')->group(function () {
     Route::get('/dashboard', ResidentDashboardController::class)->name('resident.dashboard');
+    Route::get('/calendar', ResidentCalendarController::class)->name('resident.calendar');
     Route::post('/line-link', [LineLinkController::class, 'store'])->name('resident.line-link.store');
     Route::delete('/line-link', [LineLinkController::class, 'destroy'])->name('resident.line-link.destroy');
 });

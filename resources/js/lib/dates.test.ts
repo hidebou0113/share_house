@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { monthDayWithWeekday, nextMonday, relativeDay, todayInJapan, weekLabel } from './dates';
+import {
+    daysFrom,
+    monthDayWithWeekday,
+    monthLabel,
+    nextMonday,
+    relativeDay,
+    shiftMonth,
+    todayInJapan,
+    weekLabel,
+} from './dates';
 
 describe('monthDayWithWeekday', () => {
     it('日付の場合、月/日と曜日を返すこと', () => {
@@ -36,5 +45,23 @@ describe('nextMonday', () => {
 describe('todayInJapan', () => {
     it('UTCでは前日の時刻の場合、日本の日付を返すこと', () => {
         expect(todayInJapan(new Date('2026-01-10T16:00:00Z'))).toBe('2026-01-11');
+    });
+});
+
+describe('shiftMonth', () => {
+    it('1月の前の月の場合、前の年の12月を返すこと', () => {
+        expect(shiftMonth('2026-01', -1)).toBe('2025-12');
+    });
+});
+
+describe('monthLabel', () => {
+    it('月の場合、何年何月と返すこと', () => {
+        expect(monthLabel('2026-01')).toBe('2026年1月');
+    });
+});
+
+describe('daysFrom', () => {
+    it('月末をまたぐ場合、翌月の日付に続けて返すこと', () => {
+        expect(daysFrom('2026-01-30', 3)).toEqual(['2026-01-30', '2026-01-31', '2026-02-01']);
     });
 });
