@@ -43,3 +43,17 @@ channel access token and the message body are not included. A missing access
 token is a configuration error and throws `LineApiException`.
 
 Requests use a 3-second connect timeout and a 5-second total timeout.
+
+## Reminder records
+
+Each reminder is one row in `duty_notifications`:
+
+| Column | Rule |
+| --- | --- |
+| `collection_date`, `garbage_type` | Unique together: one reminder per collection day. A CHECK keeps the type on its day (burnable on Tuesday and Friday, plastic on Wednesday). |
+| `duty_assignment_id`, `user_id` | The week's assignment and the resident the reminder goes to, as they were when the row was made. Both `RESTRICT` on delete. |
+| `status` | `pending` (not sent, or retryable), `sent`, or `failed`. `sent_at` is set exactly when the status is `sent` (CHECK). |
+| `attempts`, `last_error` | How many times sending was tried, and the last failure reason from `LinePushResult::$reason`. |
+| `line_retry_key` | A UUID made when the row is created (`DutyNotification::creating`). It is unique, and the model refuses to change it, so every attempt sends the same key. |
+
+`INDEX(status, collection_date)` serves the search for reminders still to send.
