@@ -1,0 +1,176 @@
+import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { createAuthStore } from './lib/auth';
+import { createAppRouter } from './router';
+import { admin, json, noContent, resident, stubApi } from './test/fakeApi';
+
+function renderAt(path: string) {
+    const router = createAppRouter(createAuthStore(), createMemoryHistory({ initialEntries: [path] }));
+
+    render(<RouterProvider router={router} />);
+
+    return router;
+}
+
+const signedOut = { 'GET /api/me': () => json(401, { message: 'Unauthenticated.' }) };
+const signedInAs = (user: typeof resident) => ({ 'GET /api/me': () => json(200, { data: user }) });
+
+describe('router', () => {
+    it('未ログインで住人の画面を開いた場合、ログイン画面になること', async () => {
+        stubApi(signedOut);
+
+        const router = renderAt('/resident');
+
+        expect(await screen.findByRole('heading', { name: 'ログイン' })).toBeInTheDocument();
+        expect(router.state.location.pathname).toBe('/login');
+    });
+
+    it('未ログインで管理者の画面を開いた場合、ログイン画面になること', async () => {
+        stubApi(signedOut);
+
+        const router = renderAt('/admin');
+
+        await screen.findByRole('heading', { name: 'ログイン' });
+        expect(router.state.location.pathname).toBe('/login');
+    });
+
+    it('ログイン済みの住人がトップを開いた場合、住人のホームになること', async () => {
+        stubApi(signedInAs(resident));
+
+        const router = renderAt('/');
+
+        await screen.findByText('ホーム画面は準備中です');
+        expect(router.state.location.pathname).toBe('/resident');
+    });
+
+    it('ログイン済みの住人がログイン画面を開いた場合、住人のホームになること', async () => {
+        stubApi(signedInAs(resident));
+
+        const router = renderAt('/login');
+
+        await screen.findByText('ホーム画面は準備中です');
+        expect(router.state.location.pathname).toBe('/resident');
+    });
+
+    it('住人が管理者の画面を開いた場合、住人のホームになること', async () => {
+        stubApi(signedInAs(resident));
+
+        const router = renderAt('/admin');
+
+        await screen.findByText('ホーム画面は準備中です');
+        expect(router.state.location.pathname).toBe('/resident');
+    });
+
+    it('管理者が住人の画面を開いた場合、管理者のホームになること', async () => {
+        stubApi(signedInAs(admin));
+
+        const router = renderAt('/resident/schedule');
+
+        await screen.findByText('管理者の画面は準備中です');
+        expect(router.state.location.pathname).toBe('/admin');
+    });
+
+    it('ログインに成功した場合、住人のホームを表示すること', async () => {
+        let signedIn = false;
+        const fetchMock = stubApi({
+            'GET /api/me': () => (signedIn ? json(200, { data: resident }) : json(401, {})),
+            'GET /sanctum/csrf-cookie': () => noContent(),
+            'POST /api/login': () => {
+                signedIn = true;
+
+                return noContent();
+            },
+        });
+        const router = renderAt('/login');
+
+        fireEvent.change(await screen.findByLabelText('メールアドレス'), { target: { value: resident.email } });
+        fireEvent.change(screen.getByLabelText('パスワード'), { target: { value: 'password' } });
+        fireEvent.click(screen.getByRole('button', { name: 'ログイン' }));
+
+        await screen.findByText('ホーム画面は準備中です');
+        expect(router.state.location.pathname).toBe('/resident');
+        expect(fetchMock).toHaveBeenCalledWith(
+            '/api/login',
+            expect.objectContaining({ body: JSON.stringify({ email: resident.email, password: 'password' }) }),
+        );
+    });
+
+    it('管理者がログインに成功した場合、管理者のホームを表示すること', async () => {
+        let signedIn = false;
+        stubApi({
+            'GET /api/me': () => (signedIn ? json(200, { data: admin }) : json(401, {})),
+            'GET /sanctum/csrf-cookie': () => noContent(),
+            'POST /api/login': () => {
+                signedIn = true;
+
+                return noContent();
+            },
+        });
+        const router = renderAt('/login');
+
+        fireEvent.change(await screen.findByLabelText('メールアドレス'), { target: { value: admin.email } });
+        fireEvent.change(screen.getByLabelText('パスワード'), { target: { value: 'password' } });
+        fireEvent.click(screen.getByRole('button', { name: 'ログイン' }));
+
+        await screen.findByText('管理者の画面は準備中です');
+        expect(router.state.location.pathname).toBe('/admin');
+    });
+
+    it('設定画面でログアウトした場合、ログイン画面に戻ること', async () => {
+        stubApi({
+            ...signedInAs(resident),
+            'GET /sanctum/csrf-cookie': () => noContent(),
+            'POST /api/logout': () => noContent(),
+        });
+        const router = renderAt('/resident/settings');
+
+        fireEvent.click(within(await screen.findByRole('main')).getByRole('button', { name: 'ログアウト' }));
+
+        await screen.findByRole('heading', { name: 'ログイン' });
+        expect(router.state.location.pathname).toBe('/login');
+    });
+
+    it('ログアウトに失敗した場合、エラーを表示して画面に留まること', async () => {
+        stubApi({
+            ...signedInAs(resident),
+            'GET /sanctum/csrf-cookie': () => noContent(),
+            'POST /api/logout': () => json(500, {}),
+        });
+        const router = renderAt('/resident/settings');
+
+        fireEvent.click(within(await screen.findByRole('main')).getByRole('button', { name: 'ログアウト' }));
+
+        expect(await screen.findByText('ログアウトできませんでした。時間をおいてもう一度お試しください。')).toBeInTheDocument();
+        expect(router.state.location.pathname).toBe('/resident/settings');
+    });
+
+    it('ログイン状態を確認できなかった場合、再読み込みを促すエラーを表示すること', async () => {
+        stubApi({ 'GET /api/me': () => json(500, {}) });
+
+        renderAt('/resident');
+
+        expect(await screen.findByRole('alert')).toHaveTextContent('画面を読み込めませんでした');
+    });
+
+    it('存在しないページを開いた場合、ページが見つからないと表示すること', async () => {
+        stubApi(signedInAs(resident));
+
+        renderAt('/resident/unknown');
+
+        expect(await screen.findByRole('heading', { name: 'ページが見つかりません' })).toBeInTheDocument();
+    });
+
+    it('住人の下の階層を開いた場合、そのページのナビにだけaria-current=pageを付けること', async () => {
+        stubApi(signedInAs(resident));
+
+        renderAt('/resident/schedule');
+
+        await screen.findByText('予定は準備中です');
+        await waitFor(() => {
+            const current = document.querySelectorAll('[aria-current="page"]');
+
+            expect([...current].map((element) => element.textContent)).toEqual(['予定', '予定']);
+        });
+    });
+});
