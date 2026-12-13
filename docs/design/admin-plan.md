@@ -19,7 +19,7 @@
 | パス | 画面 | 使える役割 | 今のコマンド |
 |---|---|---|---|
 | `/admin` | ホーム（今週の当番、次の通知、要対応） | 管理者・マスター | `duty:status`、`duty:notify --dry-run` |
-| `/admin/residents` | 住人の一覧・追加 | 管理者・マスター | `app:create-user`、`rotation:join` |
+| `/admin/residents`、`/admin/residents/new` | 住人の一覧、追加（別のページ、#103） | 管理者・マスター | `app:create-user`、`rotation:join` |
 | `/admin/residents/{id}` | 住人の詳細・退去の登録 | 管理者・マスター | `rotation:leave` |
 | `/admin/skips` | 通知を止める日の一覧・追加・削除 | 管理者・マスター | `duty:skip`、`duty:unskip` |
 | `/admin/notifications` | 送信結果の一覧 | 管理者・マスター | `duty:status` |
