@@ -23,6 +23,8 @@ export class ApiError extends Error {
         message: string,
         /** The request fields Laravel rejected, for a 422 answer. */
         public readonly fields: readonly string[] = [],
+        /** Laravel's first message for each rejected field, already in Japanese. */
+        public readonly messages: Readonly<Record<string, string>> = {},
     ) {
         super(message);
         this.name = 'ApiError';
@@ -69,6 +71,25 @@ async function rejectedFields(response: Response): Promise<string[]> {
         return Object.keys(body.errors ?? {});
     } catch {
         return [];
+    }
+}
+
+/**
+ * The rejected fields of a 422 answer and the first message of each.
+ */
+async function rejectedErrors(response: Response): Promise<[string[], Record<string, string>]> {
+    if (response.status !== 422) {
+        return [[], {}];
+    }
+
+    try {
+        const body = (await response.json()) as { errors?: Record<string, string[]> };
+        const errors = body.errors ?? {};
+        const messages = Object.fromEntries(Object.entries(errors).map(([field, list]) => [field, list[0] ?? '']));
+
+        return [Object.keys(errors), messages];
+    } catch {
+        return [[], {}];
     }
 }
 
@@ -203,10 +224,10 @@ export type PasswordResetInput = {
  * Set a new password with the token from the reset link. A rejected link fails with the field `token`, a password
  * that breaks the rules with the field `password`.
  */
-export async function resetPassword(input: PasswordResetInput): Promise<void> {
+export async function resetPassword(input: PasswordResetInput, purpose: PasswordPurpose = 'reset'): Promise<void> {
     await prepareCsrfCookie();
 
-    const response = await send('/api/reset-password', {
+    const response = await send(purpose === 'invitation' ? '/api/accept-invitation' : '/api/reset-password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -221,6 +242,9 @@ export async function resetPassword(input: PasswordResetInput): Promise<void> {
         throw new ApiError(response.status, 'Could not reset the password.', await rejectedFields(response));
     }
 }
+
+/** `reset` for a forgotten password, `invitation` for the first password of an invited account. */
+export type PasswordPurpose = 'reset' | 'invitation';
 
 export type CollectionDay = {
     /** `YYYY-MM-DD` in Japan. */
@@ -262,4 +286,77 @@ export async function fetchResidentDashboard(): Promise<ResidentDashboard> {
     const body = (await response.json()) as { data: ResidentDashboard };
 
     return body.data;
+}
+
+export type AdminResident = {
+    id: number;
+    name: string;
+    email: string;
+    move_in_date: string | null;
+    move_out_date: string | null;
+    line_linked: boolean;
+    rotation: { position: number; starts_on: string; ends_on: string | null } | null;
+    /** `pending` until the resident sets a password, `expired` after the link expired, null once set. */
+    invitation: 'pending' | 'expired' | null;
+};
+
+export type NewResident = {
+    name: string;
+    email: string;
+    moveInDate: string;
+    rotationStartsOn: string;
+};
+
+/**
+ * Load every resident for the administrator pages.
+ */
+export async function fetchAdminResidents(): Promise<AdminResident[]> {
+    const response = await send('/api/admin/residents');
+
+    if (!response.ok) {
+        throw new ApiError(response.status, 'Could not load the residents.');
+    }
+
+    const body = (await response.json()) as { data: AdminResident[] };
+
+    return body.data;
+}
+
+/**
+ * Add a resident to the rotation and email the invitation.
+ */
+export async function createResident(input: NewResident): Promise<AdminResident> {
+    await prepareCsrfCookie();
+
+    const response = await send('/api/admin/residents', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            name: input.name,
+            email: input.email,
+            move_in_date: input.moveInDate,
+            rotation_starts_on: input.rotationStartsOn,
+        }),
+    });
+
+    if (!response.ok) {
+        throw new ApiError(response.status, 'Could not add the resident.', ...(await rejectedErrors(response)));
+    }
+
+    const body = (await response.json()) as { data: AdminResident };
+
+    return body.data;
+}
+
+/**
+ * Email the invitation again to a resident who has not set a password.
+ */
+export async function resendInvitation(residentId: number): Promise<void> {
+    await prepareCsrfCookie();
+
+    const response = await send(`/api/admin/residents/${residentId}/invitation`, { method: 'POST' });
+
+    if (!response.ok) {
+        throw new ApiError(response.status, 'Could not send the invitation.', ...(await rejectedErrors(response)));
+    }
 }

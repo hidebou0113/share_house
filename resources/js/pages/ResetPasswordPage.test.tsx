@@ -56,7 +56,9 @@ describe('ResetPasswordPage', () => {
 
         submit('short');
 
-        expect(await screen.findByRole('alert')).toHaveTextContent('12文字以上で、英字と数字をどちらも含めてください。');
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            '12文字以上で、英字と数字をどちらも含めてください。',
+        );
     });
 
     it('リンクにトークンがない場合、入力欄を出さずにリンクが正しくないと表示すること', () => {
@@ -64,5 +66,35 @@ describe('ResetPasswordPage', () => {
 
         expect(screen.getByRole('alert')).toHaveTextContent('リンクが正しくありません。');
         expect(screen.queryByLabelText('新しいパスワード')).not.toBeInTheDocument();
+    });
+
+    it('招待のリンクの場合、招待を受ける API でパスワードを設定すること', async () => {
+        const fetchMock = stubApi({
+            'GET /sanctum/csrf-cookie': () => noContent(),
+            'POST /api/accept-invitation': () => noContent(),
+        });
+        render(<ResetPasswordPage portal="resident" token="abc" email="hanako@example.com" purpose="invitation" />);
+
+        fireEvent.change(screen.getByLabelText('パスワード'), { target: { value: 'new-password-2026' } });
+        fireEvent.change(screen.getByLabelText('パスワード（確認）'), { target: { value: 'new-password-2026' } });
+        fireEvent.click(screen.getByRole('button', { name: 'パスワードを設定する' }));
+
+        expect(await screen.findByText('パスワードを設定しました。ログインしてください。')).toBeInTheDocument();
+        expect(fetchMock).toHaveBeenCalledWith('/api/accept-invitation', expect.anything());
+    });
+
+    it('招待のリンクが無効な場合、管理者に再送を頼むよう表示し再設定のリンクを出さないこと', async () => {
+        stubApi({
+            'GET /sanctum/csrf-cookie': () => noContent(),
+            'POST /api/accept-invitation': () => json(422, { message: 'invalid', errors: { token: ['invalid'] } }),
+        });
+        render(<ResetPasswordPage portal="resident" token="abc" email="hanako@example.com" purpose="invitation" />);
+
+        fireEvent.change(screen.getByLabelText('パスワード'), { target: { value: 'new-password-2026' } });
+        fireEvent.change(screen.getByLabelText('パスワード（確認）'), { target: { value: 'new-password-2026' } });
+        fireEvent.click(screen.getByRole('button', { name: 'パスワードを設定する' }));
+
+        expect(await screen.findByRole('alert')).toHaveTextContent('管理者に招待の再送を頼んでください');
+        expect(screen.queryByRole('link', { name: '再設定のリンクを送る' })).not.toBeInTheDocument();
     });
 });

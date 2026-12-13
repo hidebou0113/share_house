@@ -21,6 +21,9 @@ Route::prefix('api')->group(function () {
     Route::post('/reset-password', [PasswordResetController::class, 'reset'])
         ->middleware('throttle:password-reset')
         ->name('password.update');
+    Route::post('/accept-invitation', [PasswordResetController::class, 'acceptInvitation'])
+        ->middleware('throttle:password-reset')
+        ->name('invitation.accept');
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])
         ->middleware('auth:sanctum');
 });

@@ -4,5 +4,14 @@
     "Regards,": "よろしくお願いします。",
     "If you're having trouble clicking the \":actionText\" button, copy and paste the URL below\ninto your web browser:": "「:actionText」ボタンを押せない場合は、次の URL をコピーしてブラウザに貼り付けてください。",
     "All rights reserved.": "無断転載を禁じます。",
-    "This password reset link is invalid or has expired.": "このパスワード再設定のリンクは無効か、有効期限が切れています。"
+    "This password reset link is invalid or has expired.": "このパスワード再設定のリンクは無効か、有効期限が切れています。",
+    "This invitation link is invalid or has expired.": "この招待リンクは無効か、有効期限が切れています。管理者に招待の再送を頼んでください。",
+    "This resident has already set a password.": "この住人はパスワードを設定済みです。",
+    "This resident has moved out.": "この住人は退去済みです。",
+    "The invitation was sent a moment ago. Please wait before sending it again.": "招待メールを送ったばかりです。少し時間をおいてから送り直してください。",
+    "Another rotation change ran at the same time. Please try again.": "当番のほかの変更と重なりました。もう一度お試しください。",
+    "Another rotation change is running. Please try again.": "当番のほかの変更を処理中です。もう一度お試しください。",
+    "The rotation week must not start before the move-in date.": "入居日より前の週は選べません。",
+    "The rotation week must start on a Monday.": "当番に入る週は月曜日を選んでください。",
+    "The duty of that week is already confirmed.": "その週の担当はもう決まっています。まだ担当が決まっていない週（ふつうは来週以降）の月曜日を選んでください。"
 }

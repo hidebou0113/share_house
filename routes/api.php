@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Admin\ResidentController;
+use App\Http\Controllers\Admin\ResidentInvitationController;
 use App\Http\Controllers\Auth\CurrentUserController;
 use App\Http\Controllers\Line\LineLinkController;
 use App\Http\Controllers\Line\LineWebhookController;
@@ -24,6 +26,10 @@ Route::prefix('resident')->middleware('resident')->group(function () {
 
 Route::prefix('admin')->middleware('admin')->group(function () {
     // Endpoints for administrator accounts.
+    Route::get('/residents', [ResidentController::class, 'index'])->name('admin.residents.index');
+    Route::post('/residents', [ResidentController::class, 'store'])->name('admin.residents.store');
+    Route::post('/residents/{user}/invitation', [ResidentInvitationController::class, 'store'])
+        ->name('admin.residents.invitation.store');
 });
 
 // Called by the LINE Platform, not by the SPA: no auth or CSRF token, authenticated by its signature.

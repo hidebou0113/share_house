@@ -21,6 +21,7 @@ application.
 | POST | `/api/logout` | Invalidate the authenticated session |
 | POST | `/api/forgot-password` | Email a password reset link (same answer for every address) |
 | POST | `/api/reset-password` | Set a new password with the token from the link |
+| POST | `/api/accept-invitation` | Set the first password with the token from an invitation link |
 
 ## Login flow
 
@@ -114,6 +115,29 @@ Laravel's password broker is used (`PasswordResetController`, #88).
 
 Locally `MAIL_MAILER=log` writes the mail to `storage/logs/laravel.log`. The
 production mail service is decided with the server setup (#55).
+
+## Invitations
+
+New accounts are invited instead of given a temporary password (#101,
+decided 2026-12-13 in `docs/design/admin-plan.md`).
+
+- An administrator adds a resident on `/admin/residents`
+  (`POST /api/admin/residents`). The account gets a random password nobody
+  knows, joins the end of the rotation, and receives a queued invitation mail
+  (`QueuedInvitation`) linking to `/resident/set-password?token=…&email=…`,
+  built from `APP_URL` like the reset link.
+- Invitation tokens use their own broker (`invitations`) and table
+  (`invitation_tokens`) and stay valid for 7 days. A reset token is not accepted
+  by `POST /api/accept-invitation`, and an invitation token is not accepted by
+  `POST /api/reset-password`.
+- Accepting sets the password the same way as a reset (sessions deleted,
+  remember token rotated) and deletes the invitation token. A reset through
+  "forgot password" also deletes it, so an account counts as invited exactly
+  while a row exists in `invitation_tokens`; after 7 days the row stays and the
+  invitation counts as expired.
+- An administrator can send the invitation again
+  (`POST /api/admin/residents/{id}/invitation`) while the resident is still
+  invited and has not moved out, at most once a minute.
 
 ## Language
 
