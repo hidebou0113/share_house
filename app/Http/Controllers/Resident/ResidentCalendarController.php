@@ -43,8 +43,10 @@ class ResidentCalendarController extends Controller
             throw ValidationException::withMessages(['month' => [__('This month cannot be shown.')]]);
         }
 
-        $firstWeek = $month->startOfWeek(CarbonInterface::MONDAY);
-        $lastWeek = $month->endOfMonth()->startOfDay()->startOfWeek(CarbonInterface::MONDAY);
+        // The calendar's rows run Sunday to Saturday (#117), and each row shows the duty week that starts on its
+        // Monday. Duty is only on Tuesday, Wednesday and Friday, so a row holds one resident's days.
+        $firstWeek = $month->startOfWeek(CarbonInterface::SUNDAY)->addDay();
+        $lastWeek = $month->endOfMonth()->startOfDay()->startOfWeek(CarbonInterface::SUNDAY)->addDay();
 
         $weeks = $schedule->between($firstWeek, $lastWeek);
         $colors = ResidentDashboardResource::colorsFor($weeks);

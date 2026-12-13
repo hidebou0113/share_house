@@ -5,6 +5,7 @@ import {
     monthLabel,
     nextMonday,
     relativeDay,
+    shiftDay,
     shiftMonth,
     todayInJapan,
     weekLabel,
@@ -57,6 +58,12 @@ describe('shiftMonth', () => {
 describe('monthLabel', () => {
     it('月の場合、何年何月と返すこと', () => {
         expect(monthLabel('2026-01')).toBe('2026年1月');
+    });
+});
+
+describe('shiftDay', () => {
+    it('負の日数の場合、月をまたいで前の日を返すこと', () => {
+        expect(shiftDay('2026-03-02', -2)).toBe('2026-02-28');
     });
 });
 
