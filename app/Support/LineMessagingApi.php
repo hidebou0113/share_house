@@ -89,9 +89,22 @@ class LineMessagingApi
         return match (true) {
             $response->successful() => new LinePushResult(LinePushOutcome::Sent),
             $status === 409 => new LinePushResult(LinePushOutcome::AlreadyAccepted),
+            // The monthly message limit lasts until the month ends, long past the 24 hours a retry key is valid.
+            $status === 429 && $this->reachedMonthlyLimit($response) => new LinePushResult(LinePushOutcome::Failed, $this->describe($response)),
             $status === 429, $status >= 500 => new LinePushResult(LinePushOutcome::Retryable, $this->describe($response)),
             default => new LinePushResult(LinePushOutcome::Failed, $this->describe($response)),
         };
+    }
+
+    /**
+     * Whether a 429 response means the monthly message limit, rather than a short-lived rate limit.
+     * LINE answers "You have reached your monthly limit." in that case.
+     */
+    private function reachedMonthlyLimit(Response $response): bool
+    {
+        $message = $response->json('message');
+
+        return is_string($message) && str_contains(Str::lower($message), 'monthly limit');
     }
 
     /**

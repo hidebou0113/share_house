@@ -122,13 +122,22 @@ class LineMessagingApiTest extends TestCase
         $this->assertSame('LINE returned HTTP 500: Internal server error', $result->reason);
     }
 
-    public function test_push_429の場合_LINEのメッセージを理由にしてRetryableを返すこと(): void
+    public function test_push_送信の頻度の上限による429の場合_Retryableを返すこと(): void
+    {
+        Http::fake(['api.line.me/*' => Http::response(['message' => 'The API rate limit has been exceeded. Try again later.'], 429)]);
+
+        $result = (new LineMessagingApi)->push(self::LINE_USER_ID, self::MESSAGES, self::RETRY_KEY);
+
+        $this->assertSame(LinePushOutcome::Retryable, $result->outcome);
+    }
+
+    public function test_push_月の送信数の上限による429の場合_LINEのメッセージを理由にして再試行しないFailedを返すこと(): void
     {
         Http::fake(['api.line.me/*' => Http::response(['message' => 'You have reached your monthly limit.'], 429)]);
 
         $result = (new LineMessagingApi)->push(self::LINE_USER_ID, self::MESSAGES, self::RETRY_KEY);
 
-        $this->assertSame(LinePushOutcome::Retryable, $result->outcome);
+        $this->assertSame(LinePushOutcome::Failed, $result->outcome);
         $this->assertSame('LINE returned HTTP 429: You have reached your monthly limit.', $result->reason);
     }
 

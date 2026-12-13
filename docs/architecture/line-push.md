@@ -29,13 +29,14 @@ whose `outcome` (`LinePushOutcome`) tells the caller what to do next:
 | --- | --- | --- |
 | 2xx | `Sent` | Done. |
 | 409 | `AlreadyAccepted` | Done: an earlier attempt with the same key was accepted. |
-| No response, timeout, 429, 5xx | `Retryable` | Send again later with the same key. |
-| Any other 4xx | `Failed` | Do not send again; the result would not change. |
+| No response, timeout, 429 (rate limit), 5xx | `Retryable` | Send again later with the same key. |
+| 429 for the monthly limit, any other 4xx | `Failed` | Do not send again; the result would not change. |
 
-429 covers both the rate limit and the monthly message limit ("You have reached
-your monthly limit."). Both are treated as retryable; `duty:notify` stops after a
-fixed number of attempts, so the monthly limit ends as a failure with LINE's
-message as the reason.
+429 means either a short-lived rate limit or the monthly message limit. LINE
+answers "You have reached your monthly limit." for the latter, and `push()`
+recognises it by that message. The monthly limit lasts until the month ends,
+long after the 24 hours a retry key is valid, so it is a failure, with LINE's
+message as the reason. Every other 429 is retryable.
 
 `reason` holds the HTTP status and LINE's error message, never the request: the
 channel access token and the message body are not included. A missing access
