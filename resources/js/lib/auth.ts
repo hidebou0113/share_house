@@ -65,8 +65,18 @@ export function loginPathFor(user: CurrentUser): '/admin/login' | '/resident/log
  * The pages of each login page's password reset.
  */
 export const PASSWORD_PAGES = {
-    admin: { login: '/admin/login', forgot: '/admin/forgot-password', reset: '/admin/reset-password' },
-    resident: { login: '/resident/login', forgot: '/resident/forgot-password', reset: '/resident/reset-password' },
+    admin: {
+        login: '/admin/login',
+        forgot: '/admin/forgot-password',
+        reset: '/admin/reset-password',
+        setPassword: '/admin/set-password',
+    },
+    resident: {
+        login: '/resident/login',
+        forgot: '/resident/forgot-password',
+        reset: '/resident/reset-password',
+        setPassword: '/resident/set-password',
+    },
 } as const;
 
 /**

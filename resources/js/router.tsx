@@ -6,9 +6,10 @@ import {
     parseSearchWith,
     redirect,
     stringifySearchWith,
+    useSearch,
     type RouterHistory,
 } from '@tanstack/react-router';
-import { CalendarDays, House, LayoutDashboard, Settings } from 'lucide-react';
+import { CalendarDays, House, LayoutDashboard, Settings, Users } from 'lucide-react';
 import { Notice } from './components/ui/Notice';
 import { HeaderLogOut, SidebarAccount } from './layouts/AccountActions';
 import { AppShell } from './layouts/AppShell';
@@ -16,8 +17,9 @@ import { OperatorBanner } from './layouts/OperatorBanner';
 import { RootLayout } from './layouts/RootLayout';
 import type { NavigationItem } from './layouts/navigation';
 import { homePathFor, isOperator, PASSWORD_PAGES, type AuthStore } from './lib/auth';
-import { fetchResidentDashboard, type LoginPortal } from './lib/api';
+import { fetchAdminResidents, fetchResidentDashboard, type LoginPortal, type PasswordPurpose } from './lib/api';
 import { AdminHomePage } from './pages/admin/AdminHomePage';
+import { AdminResidentsRoutePage } from './pages/admin/AdminResidentsPage';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { ResidentSchedulePage } from './pages/resident/ResidentSchedulePage';
@@ -108,23 +110,22 @@ type ResetPasswordSearch = {
     email?: string;
 };
 
-
 /**
  * Opened from the reset email with `?token=…&email=…`. Shown whether or not someone is signed in on this browser,
  * because the link is for the account in the email.
  */
-function createResetPasswordRoute(portal: LoginPortal) {
+function createResetPasswordRoute(portal: LoginPortal, purpose: PasswordPurpose = 'reset') {
     return createRoute({
         getParentRoute: () => rootRoute,
-        path: PASSWORD_PAGES[portal].reset,
+        path: purpose === 'invitation' ? PASSWORD_PAGES[portal].setPassword : PASSWORD_PAGES[portal].reset,
         validateSearch: (search: Record<string, unknown>): ResetPasswordSearch => ({
             token: queryText(search.token),
             email: queryText(search.email),
         }),
         component: function ResetPasswordRoutePage() {
-            const { token, email } = resetRoutes[portal].useSearch();
+            const { token, email } = useSearch({ strict: false }) as ResetPasswordSearch;
 
-            return <ResetPasswordPage portal={portal} token={token} email={email} />;
+            return <ResetPasswordPage portal={portal} token={token} email={email} purpose={purpose} />;
         },
     });
 }
@@ -137,6 +138,14 @@ const forgotPasswordRoutes = {
 const resetRoutes = {
     resident: createResetPasswordRoute('resident'),
     admin: createResetPasswordRoute('admin'),
+};
+
+/**
+ * Pages for the first password of an invited account (#101).
+ */
+const setPasswordRoutes = {
+    resident: createResetPasswordRoute('resident', 'invitation'),
+    admin: createResetPasswordRoute('admin', 'invitation'),
 };
 
 /**
@@ -218,7 +227,10 @@ const residentSettingsRoute = createRoute({
     component: SettingsRoutePage,
 });
 
-const adminNavigation: NavigationItem[] = [{ to: '/admin', label: 'ホーム', icon: LayoutDashboard }];
+const adminNavigation: NavigationItem[] = [
+    { to: '/admin', label: 'ホーム', icon: LayoutDashboard },
+    { to: '/admin/residents', label: '住人', icon: Users },
+];
 
 /**
  * Administrator pages: for administrator accounts and the master account. Residents are sent to their own pages.
@@ -251,6 +263,21 @@ const adminHomeRoute = createRoute({
     component: AdminHomePage,
 });
 
+const adminResidentsRoute = createRoute({
+    getParentRoute: () => adminRoute,
+    path: '/residents',
+    loader: () => fetchAdminResidents(),
+    component: AdminResidentsRoutePage,
+    pendingComponent: () => (
+        <p role="status" className="text-sm text-text-secondary">
+            読み込んでいます
+        </p>
+    ),
+    errorComponent: () => (
+        <Notice tone="danger">住人の一覧を読み込めませんでした。時間をおいてページを再読み込みしてください。</Notice>
+    ),
+});
+
 const routeTree = rootRoute.addChildren([
     indexRoute,
     legacyLoginRoute,
@@ -260,9 +287,11 @@ const routeTree = rootRoute.addChildren([
     forgotPasswordRoutes.admin,
     resetRoutes.resident,
     resetRoutes.admin,
+    setPasswordRoutes.resident,
+    setPasswordRoutes.admin,
     lineLinkRoute,
     residentRoute.addChildren([residentHomeRoute, residentScheduleRoute, residentSettingsRoute]),
-    adminRoute.addChildren([adminHomeRoute]),
+    adminRoute.addChildren([adminHomeRoute, adminResidentsRoute]),
 ]);
 
 export function createAppRouter(auth: AuthStore, history?: RouterHistory) {

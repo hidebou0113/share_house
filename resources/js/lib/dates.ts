@@ -37,3 +37,18 @@ export function relativeDay(date: string, today: string): string | null {
 
     return ({ 0: '今日', 1: '明日', 2: '明後日' } as Record<number, string>)[days] ?? null;
 }
+
+/** Today's date in Japan, `YYYY-MM-DD`, whatever the browser's timezone. */
+export function todayInJapan(now: Date = new Date()): string {
+    return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo' }).format(now);
+}
+
+/** The Monday of the week after the one `date` falls in, `YYYY-MM-DD`. */
+export function nextMonday(date: string): string {
+    const parsed = parse(date);
+    const day = new Date(Date.UTC(parsed.year, parsed.month - 1, parsed.day));
+    const daysSinceMonday = (day.getUTCDay() + 6) % 7;
+    day.setUTCDate(day.getUTCDate() - daysSinceMonday + 7);
+
+    return day.toISOString().slice(0, 10);
+}
