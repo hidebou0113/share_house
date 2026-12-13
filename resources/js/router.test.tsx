@@ -173,4 +173,43 @@ describe('router', () => {
             expect([...current].map((element) => element.textContent)).toEqual(['予定', '予定']);
         });
     });
+
+    it('未ログインでLINEの連携ページを開いた場合、同じページでログインを求めること', async () => {
+        stubApi(signedOut);
+
+        const router = renderAt('/line/link?linkToken=abc');
+
+        expect(await screen.findByText('LINE と連携するには、まずアプリにログインしてください。')).toBeInTheDocument();
+        expect(router.state.location.pathname).toBe('/line/link');
+    });
+
+    it('LINEの連携ページでログインした場合、同じページで連携を続けられること', async () => {
+        let signedIn = false;
+        stubApi({
+            'GET /api/me': () => (signedIn ? json(200, { data: resident }) : json(401, {})),
+            'GET /sanctum/csrf-cookie': () => noContent(),
+            'POST /api/login': () => {
+                signedIn = true;
+
+                return noContent();
+            },
+        });
+        const router = renderAt('/line/link?linkToken=abc');
+
+        fireEvent.change(await screen.findByLabelText('メールアドレス'), { target: { value: resident.email } });
+        fireEvent.change(screen.getByLabelText('パスワード'), { target: { value: 'password' } });
+        fireEvent.click(screen.getByRole('button', { name: 'ログイン' }));
+
+        expect(await screen.findByRole('button', { name: '連携する' })).toBeInTheDocument();
+        expect(router.state.location.pathname).toBe('/line/link');
+    });
+
+    it('連携トークンが数字だけの場合、数値にせず文字列のまま読むこと', async () => {
+        stubApi(signedInAs(resident));
+
+        const router = renderAt('/line/link?linkToken=12345678901234567890');
+
+        await screen.findByRole('button', { name: '連携する' });
+        expect(router.state.location.search).toEqual({ linkToken: '12345678901234567890' });
+    });
 });

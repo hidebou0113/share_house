@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\CurrentUserController;
+use App\Http\Controllers\Line\LineLinkController;
 use App\Http\Controllers\Line\LineWebhookController;
 use App\Http\Middleware\VerifyLineSignature;
 use Illuminate\Support\Facades\Route;
@@ -15,7 +16,8 @@ Route::get('/me', CurrentUserController::class)
     ->middleware(['auth:sanctum', 'active.account']);
 
 Route::prefix('resident')->middleware('resident')->group(function () {
-    // Endpoints for resident accounts that currently live in the house.
+    Route::post('/line-link', [LineLinkController::class, 'store'])->name('resident.line-link.store');
+    Route::delete('/line-link', [LineLinkController::class, 'destroy'])->name('resident.line-link.destroy');
 });
 
 Route::prefix('admin')->middleware('admin')->group(function () {

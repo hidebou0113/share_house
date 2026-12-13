@@ -24,6 +24,8 @@ does not publish its IP addresses, so the signature is the only check.
 ## Handling
 
 A verified request returns 200, including the empty-`events` request sent by the
-Console's Verify button. Events are not handled yet; account linking adds that.
+Console's Verify button. Events from one-to-one chats are used for account
+linking (`follow`, `message`, `accountLink`); see
+[LINE account linking](line-account-linking.md). Everything else is ignored.
 The payload is never stored, and neither the channel secret nor the body is
 written to logs.

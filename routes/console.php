@@ -14,3 +14,9 @@ Schedule::command('rotation:assign')
     ->hourlyAt(5)
     ->timezone(JapanClock::TIMEZONE)
     ->withoutOverlapping();
+
+// A resident is resident through the move-out date, so their LINE account is unlinked the day after.
+Schedule::command('line:unlink-moved-out')
+    ->dailyAt('00:15')
+    ->timezone(JapanClock::TIMEZONE)
+    ->withoutOverlapping();
