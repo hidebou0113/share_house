@@ -134,6 +134,36 @@ Health APIは次のJSONを返します。
 }
 ```
 
+## ローカルで動作を確認する
+
+確認用のアカウントと当番のデータを作ります。データベースを空にしてから実行します（`APP_ENV=local` のときだけ動きます）。
+
+```bash
+./vendor/bin/sail artisan migrate:fresh
+./vendor/bin/sail artisan db:seed --class=LocalDemoSeeder
+```
+
+<http://localhost:8080/login> から、次のアカウントでログインできます。パスワードはすべて `local-demo-password` です。
+
+| メールアドレス | 役割 | 内容 |
+|---|---|---|
+| `master@example.test` | マスター | 管理者の画面に入る |
+| `admin@example.test` | 管理者 | 管理者の画面に入る |
+| `resident1@example.test` | 住人 | LINE 連携済み・今週の当番 |
+| `resident2@example.test` | 住人 | LINE 連携済み |
+| `resident3@example.test` 〜 `resident4@example.test` | 住人 | LINE 未連携 |
+
+4 人とも今週から当番に参加しています。来週の最初の収集日は、通知を止める日として登録しています。
+
+LINE の ID は形式だけ正しい仮のものなので、本物の LINE には送れません。通知の内容は送らずに確認します。
+
+```bash
+./vendor/bin/sail artisan duty:notify --dry-run
+./vendor/bin/sail artisan duty:status
+```
+
+本番では、このシーダーは使いません。最初のアカウントは `php artisan app:create-user` で、役割に `master` を選んで作ります。
+
 ## 停止方法
 
 ```bash

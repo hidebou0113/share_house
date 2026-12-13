@@ -85,5 +85,9 @@ accidental mass assignment fails visibly during development and tests.
 - `app:create-user` creates a real local or operational account through hidden
   password prompts and validation.
 - `DatabaseSeeder` must not create an account with publicly known credentials.
+- `LocalDemoSeeder` creates demo accounts with a shared password for trying the
+  application in a local browser. It runs only when called explicitly
+  (`db:seed --class=LocalDemoSeeder`), refuses unless `APP_ENV` is `local`, and
+  refuses when any account already exists. See the README.
 - `UserFactory` creates test data and may bypass mass-assignment protection as
   part of controlled test setup.
