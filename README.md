@@ -170,6 +170,10 @@ LINE の ID は形式だけ正しい仮のものなので、本物の LINE に�
 
 本番では、このシーダーは使いません。最初のアカウントは `php artisan app:create-user` で、役割に `master` を選んで作ります。
 
+## 運用
+
+住人の参加・退去、通知の停止、送信結果の確認などの手順は [運用手順書](docs/operations/runbook.md) を参照します。
+
 ## 停止方法
 
 ```bash
