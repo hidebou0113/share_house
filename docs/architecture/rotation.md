@@ -107,7 +107,9 @@ chosen by hand.
 `rotation:assign` command calls it for the current week, and the scheduler runs
 the command every hour at minute 5 in `Asia/Tokyo`. The first run on Monday
 confirms the new week; the later runs change nothing, but retry soon when a run
-failed or the server was down.
+failed or the server was down. `withoutOverlapping(55)` lets the lock of a run
+that died expire before the next hourly run, instead of after the default 24
+hours.
 
 - The next assignee is the member active in that week with the smallest
   `position` greater than the previous week's assignee, or the member with the
