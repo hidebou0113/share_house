@@ -22,8 +22,8 @@ use Illuminate\Support\Facades\Log;
 class DutyReminderSender
 {
     /**
-     * Attempts before a retryable failure becomes final. duty:notify runs every 10 minutes from 20:00 to 22:50
-     * Japan time, so this many attempts fit in one evening.
+     * Attempts before a retryable failure becomes final. duty:notify is scheduled every 10 minutes from 20:00 to
+     * 22:50 Japan time (routes/console.php, #54), so this many attempts fit in one evening.
      */
     public const int MAX_ATTEMPTS = 5;
 
@@ -150,28 +150,46 @@ class DutyReminderSender
         return null;
     }
 
+    /**
+     * Record how the attempt ended, on the row as it is now. Another run may have finished first: a reminder that
+     * reached LINE always ends as sent, and a sent reminder is never changed again.
+     */
     private function record(DutyNotification $notification, LinePushResult $result): void
     {
-        if ($result->outcome === LinePushOutcome::Sent || $result->outcome === LinePushOutcome::AlreadyAccepted) {
-            $notification->status = DutyNotificationStatus::Sent;
-            $notification->sent_at = CarbonImmutable::now();
-            $notification->last_error = null;
-        } elseif ($result->outcome === LinePushOutcome::Retryable && $notification->attempts < self::MAX_ATTEMPTS) {
-            $notification->last_error = $result->reason;
-        } else {
-            $notification->status = DutyNotificationStatus::Failed;
-            $notification->last_error = $result->outcome === LinePushOutcome::Retryable
-                ? sprintf('Gave up after %d attempts. %s', $notification->attempts, $result->reason)
-                : $result->reason;
-        }
+        $recorded = DB::transaction(function () use ($notification, $result): DutyNotification {
+            $locked = DutyNotification::query()->lockForUpdate()->findOrFail($notification->id);
 
-        $notification->save();
+            if ($locked->status === DutyNotificationStatus::Sent) {
+                return $locked;
+            }
 
-        if ($notification->status === DutyNotificationStatus::Failed) {
-            Log::warning('Duty reminder failed.', [
-                'collection_date' => $notification->collection_date->toDateString(),
-                'reason' => $notification->last_error,
-            ]);
-        }
+            if ($result->outcome->isDelivered()) {
+                $locked->status = DutyNotificationStatus::Sent;
+                $locked->sent_at = CarbonImmutable::now();
+                $locked->last_error = null;
+            } elseif ($locked->status !== DutyNotificationStatus::Pending) {
+                return $locked;
+            } elseif ($result->outcome === LinePushOutcome::Retryable && $locked->attempts < self::MAX_ATTEMPTS) {
+                $locked->last_error = $result->reason;
+            } else {
+                $locked->status = DutyNotificationStatus::Failed;
+                $locked->last_error = $result->outcome === LinePushOutcome::Retryable
+                    ? sprintf('Gave up after %d attempts. %s', $locked->attempts, $result->reason)
+                    : $result->reason;
+            }
+
+            $locked->save();
+
+            if ($locked->status === DutyNotificationStatus::Failed) {
+                Log::warning('Duty reminder failed.', [
+                    'collection_date' => $locked->collection_date->toDateString(),
+                    'reason' => $locked->last_error,
+                ]);
+            }
+
+            return $locked;
+        });
+
+        $notification->setRawAttributes($recorded->getAttributes(), true);
     }
 }

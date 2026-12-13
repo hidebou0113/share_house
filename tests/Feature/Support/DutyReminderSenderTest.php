@@ -153,6 +153,22 @@ class DutyReminderSenderTest extends TestCase
         $this->assertSame(1, $attemptsSeenByLine);
     }
 
+    public function test_sendForTomorrow_重なった別の実行が先に送信済みにした場合_失敗で上書きしないこと(): void
+    {
+        $this->confirmDuty();
+        Http::fake(function () {
+            // Another run finishes first and records the reminder as sent while this attempt is waiting for LINE.
+            DutyNotification::query()->update(['status' => DutyNotificationStatus::Sent->value, 'sent_at' => now()]);
+
+            return Http::response(['message' => 'Failed to send messages'], 400);
+        });
+
+        $notification = $this->sender()->sendForTomorrow();
+
+        $this->assertSame(DutyNotificationStatus::Sent, $notification->status);
+        $this->assertNull($notification->last_error);
+    }
+
     public function test_sendForTomorrow_担当者がLINE未連携の場合_送らずに理由を付けて失敗にすること(): void
     {
         $this->confirmDuty(lineUserId: null);

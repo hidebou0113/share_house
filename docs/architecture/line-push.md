@@ -75,9 +75,11 @@ Japan time:
 4. LINE is called outside the transaction, with the row's retry key. The text is
    built only from the row (date and garbage type), so every attempt sends the
    same text, as LINE requires.
-5. The outcome is recorded:
+5. The outcome is recorded on the row, locked again. Another run may have
+   finished in the meantime: a reminder that reached LINE always ends as `sent`,
+   and a `sent` row is never changed again.
 
-| Outcome | Status |
+| Outcome (row still `pending`) | Status |
 | --- | --- |
 | `Sent`, `AlreadyAccepted` | `sent`, with `sent_at` |
 | `Retryable` below `DutyReminderSender::MAX_ATTEMPTS` (5) | stays `pending`, `last_error` set |
