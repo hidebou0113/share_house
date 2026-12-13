@@ -61,7 +61,7 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * Send the reset link to the account's own kind of reset page, with a Japanese message.
+     * Send the reset link to the account's own kind of reset page on APP_URL, with a Japanese message.
      */
     private function configurePasswordResetMail(): void
     {
@@ -74,7 +74,9 @@ class AppServiceProvider extends ServiceProvider
                 PHP_QUERY_RFC3986,
             );
 
-            return url($page).'?'.$query;
+            // Built from APP_URL, never from the request: url() would use the request's Host header, so a forged
+            // header could send a genuine reset email whose link hands the token to another site.
+            return rtrim((string) config('app.url'), '/').$page.'?'.$query;
         });
 
         ResetPassword::toMailUsing(function (User $user, string $token): MailMessage {

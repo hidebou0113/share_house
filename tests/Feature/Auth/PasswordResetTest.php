@@ -103,6 +103,22 @@ class PasswordResetTest extends TestCase
         ));
     }
 
+    public function test_forgotPassword_Hostヘッダーを偽った場合_APP_URLのリンクを送ること(): void
+    {
+        Notification::fake();
+        config(['app.url' => 'https://sharehouse.example']);
+        $user = $this->createResident();
+
+        $this->withHeaders(['Host' => 'attacker.example', 'Referer' => 'http://attacker.example/'])
+            ->postJson('http://attacker.example/api/forgot-password', ['email' => $user->email])
+            ->assertNoContent();
+
+        Notification::assertSentTo($user, ResetPassword::class, fn (ResetPassword $notification): bool => str_starts_with(
+            $notification->toMail($user)->actionUrl,
+            'https://sharehouse.example/resident/reset-password?token=',
+        ));
+    }
+
     public function test_resetPassword_正しいトークンの場合_新しいパスワードに変わること(): void
     {
         $user = $this->createResident();
