@@ -3,6 +3,7 @@
 namespace Tests\Feature\Console;
 
 use App\Models\DutyAssignment;
+use App\Models\DutyReport;
 use App\Models\NotificationSkip;
 use App\Models\RotationMembership;
 use App\Models\User;
@@ -107,6 +108,33 @@ class DutyNotifyCommandTest extends TestCase
 
         Http::assertNothingSent();
         $this->assertDatabaseCount('duty_notifications', 0);
+    }
+
+    public function test_dutyNotify_morningの場合_今日の収集の朝のリマインドを送ること(): void
+    {
+        config(['services.line.channel_access_token' => 'test-access-token']);
+        Http::fake(['api.line.me/*' => Http::response(['sentMessages' => []])]);
+        $this->travelTo(CarbonImmutable::parse('2026-01-06 07:30:00', 'Asia/Tokyo'));
+        $this->confirmDuty('Alice', '2026-01-05', 'U4af4980629a1b2c3d4e5f60718293a4b');
+
+        $this->artisan('duty:notify', ['--morning' => true])
+            ->expectsOutputToContain('2026-01-06')
+            ->expectsOutputToContain('sent')
+            ->assertSuccessful();
+    }
+
+    public function test_dutyNotify_morningとdryRunで報告済みの場合_送らないと表示すること(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-01-06 07:00:00', 'Asia/Tokyo'));
+        $this->confirmDuty('Alice', '2026-01-05');
+        DutyReport::factory()->create([
+            'collection_date' => '2026-01-06',
+            'duty_assignment_id' => DutyAssignment::query()->sole()->id,
+        ]);
+
+        $this->artisan('duty:notify', ['--morning' => true, '--dry-run' => true])
+            ->expectsOutputToContain('Reported as put out')
+            ->assertSuccessful();
     }
 
     private function confirmDuty(string $name, string $week, ?string $lineUserId = null): void

@@ -49,9 +49,39 @@ class DutyNotifyScheduleTest extends TestCase
         $this->assertSame($expected, $event->isDue($this->app) && $event->filtersPass($this->app));
     }
 
-    private function dutyNotifyEvent(): Event
+    /**
+     * @return array<string, array{string, bool}>
+     */
+    public static function morningJapanTimes(): array
+    {
+        return [
+            '7:20は実行しない' => ['07:20', false],
+            '7:30は実行する' => ['07:30', true],
+            '8:20は実行する' => ['08:20', true],
+            '8:30は実行しない' => ['08:30', false],
+        ];
+    }
+
+    #[DataProvider('morningJapanTimes')]
+    public function test_schedule_朝のリマインドの場合_7時30分から8時20分の間だけ実行すること(string $time, bool $expected): void
+    {
+        $this->travelTo(CarbonImmutable::parse("2026-01-06 {$time}:00", 'Asia/Tokyo'));
+        $this->refreshApplication();
+
+        $event = $this->dutyNotifyEvent(morning: true);
+
+        $this->assertSame($expected, $event->isDue($this->app) && $event->filtersPass($this->app));
+    }
+
+    public function test_schedule_朝のリマインドの場合_重複防止のロックが次の実行より前に切れること(): void
+    {
+        $this->assertSame(9, $this->dutyNotifyEvent(morning: true)->expiresAt);
+    }
+
+    private function dutyNotifyEvent(bool $morning = false): Event
     {
         return collect($this->app->make(Schedule::class)->events())
-            ->first(fn (Event $event): bool => str_contains((string) $event->command, 'duty:notify'));
+            ->sole(fn (Event $event): bool => str_contains((string) $event->command, 'duty:notify')
+                && str_contains((string) $event->command, '--morning') === $morning);
     }
 }

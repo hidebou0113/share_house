@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Enums\DutyNotificationKind;
 use App\Enums\DutyNotificationStatus;
 use App\Models\DutyNotification;
 use App\Support\JapanClock;
@@ -45,6 +46,7 @@ class DutyStatusCommand extends Command
         $notifications = DutyNotification::query()
             ->with('user')
             ->orderByDesc('collection_date')
+            ->orderByDesc('id')
             ->limit((int) $validator->validated()['limit'])
             ->get();
 
@@ -58,14 +60,18 @@ class DutyStatusCommand extends Command
         $today = $clock->today();
 
         $this->table(
-            ['Collection date', 'Garbage', 'Recipient', 'Status', 'Attempts', 'Sent at (JST)', 'Last error'],
+            ['Collection date', 'Kind', 'Garbage', 'Recipient', 'Status', 'Attempts', 'Sent at (JST)', 'Last error'],
             $notifications->map(fn (DutyNotification $notification): array => [
                 $notification->collection_date->toDateString(),
+                $notification->kind->value,
                 $notification->garbage_type->label(),
                 $notification->user->name,
                 // A reminder still pending on its collection day was never delivered and is not retried any more.
+                // A morning reminder is retried until 8:20 on the day, so it counts as not sent from the next day.
                 $notification->status === DutyNotificationStatus::Pending
-                    && $notification->collection_date->toDateString() <= $today->toDateString()
+                    && ($notification->kind === DutyNotificationKind::Morning
+                        ? $notification->collection_date->toDateString() < $today->toDateString()
+                        : $notification->collection_date->toDateString() <= $today->toDateString())
                     ? 'pending (not sent)'
                     : $notification->status->value,
                 $notification->attempts,

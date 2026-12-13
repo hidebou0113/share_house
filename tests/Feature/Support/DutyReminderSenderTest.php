@@ -2,9 +2,11 @@
 
 namespace Tests\Feature\Support;
 
+use App\Enums\DutyNotificationKind;
 use App\Enums\DutyNotificationStatus;
 use App\Models\DutyAssignment;
 use App\Models\DutyNotification;
+use App\Models\DutyReport;
 use App\Models\NotificationSkip;
 use App\Models\RotationMembership;
 use App\Models\User;
@@ -53,7 +55,74 @@ class DutyReminderSenderTest extends TestCase
 
         Http::assertSent(fn (Request $request): bool => $request['to'] === self::LINE_USER_ID
             && $request->hasHeader('X-Line-Retry-Key', $notification->line_retry_key)
-            && $request['messages'][0]['text'] === "【ゴミ当番】\n明日 1月6日（火）は燃えるゴミの日です。\n今週のゴミ当番をお願いします。");
+            && $request['messages'][0]['template']['text'] === "【ゴミ当番】\n明日 1月6日（火）は燃えるゴミの日です。\n今週のゴミ当番をお願いします。\n出したら「出しました」を押してください。");
+    }
+
+    public function test_sendForTomorrow_送信した場合_出しましたボタンにその収集日を付けること(): void
+    {
+        $this->confirmDuty();
+        $this->fakeLine(200);
+
+        $this->sender()->sendForTomorrow();
+
+        Http::assertSent(fn (Request $request): bool => $request['messages'][0]['template']['actions'][0] === [
+            'type' => 'postback',
+            'label' => '出しました',
+            'data' => 'action=report&date=2026-01-06',
+            'displayText' => '出しました',
+        ]);
+    }
+
+    public function test_sendForToday_収集日の朝の場合_今日の収集の朝のリマインドを送ること(): void
+    {
+        $this->confirmDuty();
+        $this->fakeLine(200);
+        $this->travelTo(CarbonImmutable::parse('2026-01-06 07:30:00', 'Asia/Tokyo'));
+
+        $notification = $this->sender()->sendForToday();
+
+        $this->assertSame(DutyNotificationKind::Morning, $notification->kind);
+        Http::assertSent(fn (Request $request): bool => str_starts_with(
+            $request['messages'][0]['template']['text'],
+            "【ゴミ当番】\n今日 1月6日（火）は燃えるゴミの日です。\n朝8時30分までに出してください。",
+        ));
+    }
+
+    public function test_sendForToday_前の晩の通知を送った後の場合_別の記録として送ること(): void
+    {
+        $this->confirmDuty();
+        $this->fakeLine(200);
+        $this->sender()->sendForTomorrow();
+        $this->travelTo(CarbonImmutable::parse('2026-01-06 07:30:00', 'Asia/Tokyo'));
+
+        $this->assertSame(DutyNotificationStatus::Sent, $this->sender()->sendForToday()->status);
+        $this->assertSame(2, DutyNotification::query()->count());
+    }
+
+    public function test_sendForToday_出しましたの報告がある場合_送らないこと(): void
+    {
+        $this->confirmDuty();
+        $this->fakeLine(200);
+        DutyReport::factory()->create([
+            'collection_date' => '2026-01-06',
+            'duty_assignment_id' => DutyAssignment::query()->sole()->id,
+        ]);
+        $this->travelTo(CarbonImmutable::parse('2026-01-06 07:30:00', 'Asia/Tokyo'));
+
+        $this->assertNull($this->sender()->sendForToday());
+        Http::assertNothingSent();
+    }
+
+    public function test_sendForToday_通知を止めた日の場合_送らないこと(): void
+    {
+        $this->confirmDuty();
+        $this->fakeLine(200);
+        $skip = new NotificationSkip;
+        $skip->collection_date = CarbonImmutable::parse('2026-01-06');
+        $skip->save();
+        $this->travelTo(CarbonImmutable::parse('2026-01-06 07:30:00', 'Asia/Tokyo'));
+
+        $this->assertNull($this->sender()->sendForToday());
     }
 
     public function test_sendForTomorrow_409の場合_すでに受け付けられているので送信済みにすること(): void

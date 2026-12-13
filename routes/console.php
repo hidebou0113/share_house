@@ -32,6 +32,14 @@ Schedule::command('duty:notify')
     // A run that dies keeps its lock for 9 minutes only, so the next run 10 minutes later is not skipped.
     ->withoutOverlapping(9);
 
+// The morning reminder on the collection day (#106), unless the assignee already reported it was put out.
+// Every 10 minutes from 7:30 until 8:20, before the 8:30 deadline, so a retryable failure is retried.
+Schedule::command('duty:notify --morning')
+    ->everyTenMinutes()
+    ->between('07:30', '08:20')
+    ->timezone(JapanClock::TIMEZONE)
+    ->withoutOverlapping(9);
+
 // Sends queued mail, such as password reset links, so production needs only the scheduler's cron entry.
 Schedule::command('queue:work --stop-when-empty --max-time=50')
     ->everyMinute()

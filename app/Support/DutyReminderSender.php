@@ -2,9 +2,11 @@
 
 namespace App\Support;
 
+use App\Enums\DutyNotificationKind;
 use App\Enums\DutyNotificationStatus;
 use App\Enums\LinePushOutcome;
 use App\Models\DutyNotification;
+use App\Models\DutyReport;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -37,8 +39,25 @@ class DutyReminderSender
      */
     public function sendForTomorrow(): ?DutyNotification
     {
-        $plan = $this->planner->planForTomorrow();
+        return $this->send($this->planner->planForTomorrow(), DutyNotificationKind::Evening);
+    }
 
+    /**
+     * Send the morning reminder for today's collection day, unless the assignee already reported it was put out.
+     */
+    public function sendForToday(): ?DutyNotification
+    {
+        $plan = $this->planner->planForToday();
+
+        if (DutyReport::query()->where('collection_date', $plan->collectionDate->toDateString())->exists()) {
+            return null;
+        }
+
+        return $this->send($plan, DutyNotificationKind::Morning);
+    }
+
+    private function send(DutyReminderPlan $plan, DutyNotificationKind $kind): ?DutyNotification
+    {
         if ($plan->garbageType === null || $plan->skip !== null) {
             return null;
         }
@@ -47,21 +66,23 @@ class DutyReminderSender
             // rotation:assign runs every hour, so a later run can still send it.
             Log::warning('Duty reminder not sent: the week has no confirmed assignee yet.', [
                 'collection_date' => $plan->collectionDate->toDateString(),
+                'kind' => $kind->value,
             ]);
 
             return null;
         }
 
-        $notification = $this->findOrCreate($plan);
+        $notification = $this->findOrCreate($plan, $kind);
 
         return $this->attempt($notification);
     }
 
-    private function findOrCreate(DutyReminderPlan $plan): DutyNotification
+    private function findOrCreate(DutyReminderPlan $plan, DutyNotificationKind $kind): DutyNotification
     {
         $attributes = [
             'collection_date' => $plan->collectionDate->toDateString(),
             'garbage_type' => $plan->garbageType,
+            'kind' => $kind,
         ];
 
         $existing = DutyNotification::query()->where($attributes)->first();
@@ -118,10 +139,11 @@ class DutyReminderSender
         }
 
         try {
-            $result = $this->line->push($notification->user->line_user_id, [[
-                'type' => 'text',
-                'text' => DutyReminderMessage::for($notification),
-            ]], $notification->line_retry_key);
+            $result = $this->line->push(
+                $notification->user->line_user_id,
+                DutyReminderMessage::lineMessages($notification),
+                $notification->line_retry_key,
+            );
         } catch (LineApiException $exception) {
             // A configuration error such as a missing access token; it may be fixed before the next run.
             $result = new LinePushResult(LinePushOutcome::Retryable, $exception->getMessage());

@@ -50,7 +50,8 @@ Each reminder is one row in `duty_notifications`:
 
 | Column | Rule |
 | --- | --- |
-| `collection_date`, `garbage_type` | Unique together: one reminder per collection day. A CHECK keeps the type on its day (burnable on Tuesday and Friday, plastic on Wednesday). |
+| `kind` | `evening` (the evening before) or `morning` (the morning of the day, #106). |
+| `collection_date`, `garbage_type`, `kind` | Unique together: one reminder of each kind per collection day. A CHECK keeps the type on its day (burnable on Tuesday and Friday, plastic on Wednesday). |
 | `duty_assignment_id`, `user_id` | The week's assignment and the resident the reminder goes to, as they were when the row was made. Both `RESTRICT` on delete. |
 | `status` | `pending` (not sent, or retryable), `sent`, or `failed`. `sent_at` is set exactly when the status is `sent` (CHECK). |
 | `attempts`, `last_error` | How many times sending was tried, and the last failure reason from `LinePushResult::$reason`. |
@@ -94,16 +95,42 @@ sends synchronously.
 A row left `pending` after the evening is never retried, because each run only
 handles tomorrow; `duty:status` shows such rows.
 
+## Morning reminder
+
+`duty:notify --morning` sends a second reminder on the collection day itself
+(`DutyReminderSender::sendForToday`, #106): same record and retry rules, with
+`kind = morning`. It is not sent when the assignee already reported the
+garbage as put out (`duty_reports`), on a stopped day, or when the week has no
+confirmed assignee.
+
+## Reports (「出しました」)
+
+Both reminders are LINE buttons templates with one postback action,
+「出しました」, whose data is `action=report&date=YYYY-MM-DD`. The webhook passes
+it to `DutyReportRecorder`, which records one `duty_reports` row per
+collection day (`collection_date` unique, with the assignment and the
+resident) when:
+
+- the LINE user is linked to the week's assignee (other residents are refused),
+- the date is a collection day, and today or tomorrow in Japan (the button of
+  a past day no longer records; tomorrow's button records from 20:00, when the
+  evening reminder starts).
+
+Every case gets a short Japanese reply. Pressing twice keeps one row.
+
 ## Schedule and checking results
 
 `duty:notify` runs every 10 minutes from 20:00 to 22:50 Japan time
 (`routes/console.php`): 18 runs, enough for `MAX_ATTEMPTS` retries.
+`duty:notify --morning` runs every 10 minutes from 7:30 to 8:20, before the
+8:30 deadline.
 `withoutOverlapping(9)` keeps a run that dies from holding its lock for the
 default 24 hours: the lock expires before the next run. A run that finds the reminder already sent or failed
 does nothing.
 
 No alert is sent to the administrator in v0.1. Failures are logged as warnings,
 and `duty:status {--limit=10}` lists the recent reminders: collection date,
-garbage type, recipient, status, attempts, sent time (Japan time), and the last
+kind, garbage type, recipient, status, attempts, sent time (Japan time), and the last
 error. A reminder still `pending` on or after its collection day is shown as
-`pending (not sent)`, because it was never delivered and will not be retried.
+`pending (not sent)`, because it was never delivered and will not be retried;
+for a morning reminder this applies from the day after.

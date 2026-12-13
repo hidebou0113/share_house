@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Line;
 
 use App\Http\Controllers\Controller;
+use App\Support\DutyReportRecorder;
 use App\Support\LineAccountLinker;
 use App\Support\LineApiException;
+use App\Support\LineMessagingApi;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Log;
@@ -16,7 +18,11 @@ class LineWebhookController extends Controller
      */
     private const LINE_USER_ID_PATTERN = '/^U[0-9a-f]{32}$/';
 
-    public function __construct(private readonly LineAccountLinker $linker) {}
+    public function __construct(
+        private readonly LineAccountLinker $linker,
+        private readonly DutyReportRecorder $reports,
+        private readonly LineMessagingApi $line,
+    ) {}
 
     /**
      * Handle the events of a verified webhook and always acknowledge it.
@@ -61,6 +67,10 @@ class LineWebhookController extends Controller
             if ($type === 'accountLink') {
                 $this->completeLink($event, $lineUserId, $replyToken);
             }
+
+            if ($type === 'postback') {
+                $this->recordReport($event, $lineUserId, $replyToken);
+            }
         } catch (LineApiException $exception) {
             Log::warning('LINE webhook event could not be answered.', [
                 'event_type' => $type,
@@ -88,6 +98,25 @@ class LineWebhookController extends Controller
 
         if (is_string($replyToken)) {
             $this->linker->replyLinkResult($replyToken, $linked);
+        }
+    }
+
+    /**
+     * The 「出しました」 button of a duty reminder (#106).
+     */
+    private function recordReport(array $event, string $lineUserId, mixed $replyToken): void
+    {
+        $postback = is_array($event['postback'] ?? null) ? $event['postback'] : [];
+        $data = $postback['data'] ?? null;
+
+        if (! is_string($data) || strlen($data) > 300) {
+            return;
+        }
+
+        $reply = $this->reports->record($lineUserId, $data);
+
+        if (is_string($replyToken)) {
+            $this->line->reply($replyToken, [['type' => 'text', 'text' => $reply]]);
         }
     }
 }
