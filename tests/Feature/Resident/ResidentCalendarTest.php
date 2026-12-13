@@ -31,7 +31,7 @@ class ResidentCalendarTest extends TestCase
         DutyAssignment::factory()->create(['week_start_date' => '2026-01-05', 'rotation_membership_id' => $this->first->id]);
     }
 
-    public function test_calendar_今月の場合_月をまたぐ週も含めて月曜日から週を返すこと(): void
+    public function test_calendar_今月の場合_日曜始まりの行に合わせて月をまたぐ週も返すこと(): void
     {
         $weeks = $this->calendarAs($this->first->user, '2026-01')->assertOk()->json('data.weeks');
 
@@ -65,8 +65,22 @@ class ResidentCalendarTest extends TestCase
     {
         $this->calendarAs($this->first->user, '2026-02')
             ->assertOk()
-            ->assertJsonPath('data.weeks.0.week_start', '2026-01-26')
-            ->assertJsonPath('data.weeks.0.assignee.name', '二郎');
+            ->assertJsonPath('data.weeks.0.week_start', '2026-02-02')
+            ->assertJsonPath('data.weeks.0.assignee.name', '一郎');
+    }
+
+    public function test_calendar_1日が日曜の月の場合_前の月の最後の週を返さないこと(): void
+    {
+        $weeks = $this->calendarAs($this->first->user, '2026-02')->json('data.weeks');
+
+        $this->assertSame(['2026-02-02', '2026-02-09', '2026-02-16', '2026-02-23'], array_column($weeks, 'week_start'));
+    }
+
+    public function test_calendar_末日が日曜の月の場合_翌月の最初の週も返すこと(): void
+    {
+        $weeks = $this->calendarAs($this->first->user, '2026-05')->json('data.weeks');
+
+        $this->assertSame('2026-06-01', end($weeks)['week_start']);
     }
 
     public function test_calendar_順番の番号が飛んでいる場合_住人ごとに違う色を返すこと(): void

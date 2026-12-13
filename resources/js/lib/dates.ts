@@ -69,6 +69,13 @@ export function shiftMonth(month: string, by: number): string {
 }
 
 /** The `count` dates from `start`, `YYYY-MM-DD`. */
+/** The date `by` days after (or, when negative, before) a `YYYY-MM-DD` date. */
+export function shiftDay(date: string, by: number): string {
+    const { year, month, day } = parse(date);
+
+    return new Date(Date.UTC(year, month - 1, day + by)).toISOString().slice(0, 10);
+}
+
 export function daysFrom(start: string, count: number): string[] {
     const { year, month, day } = parse(start);
 

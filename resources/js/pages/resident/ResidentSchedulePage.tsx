@@ -4,9 +4,9 @@ import { focusRing } from '../../components/ui/focusRing';
 import type { CollectionDay, DutyWeek, ResidentCalendar } from '../../lib/api';
 import { cn } from '../../lib/cn';
 import { shortLabels } from '../../lib/calendarLabels';
-import { daysFrom, monthLabel, shiftMonth } from '../../lib/dates';
+import { daysFrom, monthLabel, shiftDay, shiftMonth } from '../../lib/dates';
 
-const WEEKDAYS = ['月', '火', '水', '木', '金', '土', '日'];
+const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
 
 /** Short names that fit in a day of the calendar; the legend below spells them out. */
 const SHORT_LABELS: Record<CollectionDay['garbage_type'], string> = {
@@ -218,7 +218,7 @@ export function ResidentSchedulePage({ calendar }: ResidentSchedulePageProps) {
 
                     return (
                         <div key={week.week_start} role="row" className="grid grid-cols-7">
-                            {daysFrom(week.week_start, 7).map((date) => (
+                            {daysFrom(shiftDay(week.week_start, -1), 7).map((date) => (
                                 <Day
                                     key={date}
                                     date={date}

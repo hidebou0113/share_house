@@ -31,6 +31,27 @@ async function renderCalendar(overrides: Partial<ResidentCalendar> = {}) {
 }
 
 describe('ResidentSchedulePage', () => {
+    it('月を開いた場合、日曜から土曜の順に曜日を並べること', async () => {
+        await renderCalendar();
+
+        expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual([
+            '日',
+            '月',
+            '火',
+            '水',
+            '木',
+            '金',
+            '土',
+        ]);
+    });
+
+    it('週を表示する場合、その週の月曜の前の日曜から行を始めること', async () => {
+        await renderCalendar();
+
+        const rows = screen.getAllByRole('row');
+        expect(within(rows[1]).getAllByRole('gridcell')[0]).toHaveAccessibleName(/^1月4日/);
+    });
+
     it('月を開いた場合、この月の当番を頭文字と名前の凡例として表示すること', async () => {
         await renderCalendar();
 
