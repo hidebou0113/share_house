@@ -81,7 +81,7 @@ class LocalDemoSeederTest extends TestCase
         $this->runSeederIn('local');
 
         $this->artisan('duty:notify', ['--dry-run' => true])
-            ->expectsOutputToContain('住人1（LINE 連携済み）')
+            ->expectsOutputToContain('青木（LINE 連携済み）')
             ->assertSuccessful();
     }
 

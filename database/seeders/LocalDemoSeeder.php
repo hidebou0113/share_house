@@ -30,10 +30,10 @@ class LocalDemoSeeder extends Seeder
      * @var list<array{string, string, bool}>
      */
     private const RESIDENTS = [
-        ['resident1', '住人1（LINE 連携済み）', true],
-        ['resident2', '住人2（LINE 連携済み）', true],
-        ['resident3', '住人3（LINE 未連携）', false],
-        ['resident4', '住人4（LINE 未連携）', false],
+        ['resident1', '青木（LINE 連携済み）', true],
+        ['resident2', '井上（LINE 連携済み）', true],
+        ['resident3', '上田（LINE 未連携）', false],
+        ['resident4', '江藤（LINE 未連携）', false],
     ];
 
     /**
