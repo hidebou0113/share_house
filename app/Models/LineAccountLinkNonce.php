@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Database\Factories\LineAccountLinkNonceFactory;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -68,7 +69,7 @@ class LineAccountLinkNonce extends Model
         $model->forceFill([
             'user_id' => $user->id,
             'nonce_hash' => self::hash($nonce),
-            'expires_at' => $now->addMinutes(self::LIFETIME_MINUTES),
+            'expires_at' => self::inAppTimezone($now)->addMinutes(self::LIFETIME_MINUTES),
             'used_at' => null,
         ])->save();
 
@@ -87,6 +88,24 @@ class LineAccountLinkNonce extends Model
     }
 
     /**
+     * Mark the nonce as used, only if nothing else has used it. Returns false when another request got there first,
+     * so a webhook that LINE redelivers cannot use the same nonce twice.
+     */
+    public function claim(CarbonInterface $now): bool
+    {
+        $claimed = self::query()
+            ->whereKey($this->getKey())
+            ->usableAt($now)
+            ->update(['used_at' => self::inAppTimezone($now), 'updated_at' => self::inAppTimezone($now)]);
+
+        if ($claimed === 1) {
+            $this->refresh();
+        }
+
+        return $claimed === 1;
+    }
+
+    /**
      * Hash a nonce for storage and lookup.
      */
     public static function hash(string $nonce): string
@@ -100,6 +119,15 @@ class LineAccountLinkNonce extends Model
     #[Scope]
     protected function usableAt(Builder $query, CarbonInterface $now): void
     {
-        $query->whereNull('used_at')->where('expires_at', '>', $now);
+        $query->whereNull('used_at')->where('expires_at', '>', self::inAppTimezone($now));
+    }
+
+    /**
+     * Copy a time into the application timezone, in which timestamps are stored, without changing the caller's value.
+     * A Japan time passed in would otherwise be stored as if it were UTC, 9 hours off.
+     */
+    private static function inAppTimezone(CarbonInterface $time): CarbonImmutable
+    {
+        return CarbonImmutable::instance($time)->setTimezone(config('app.timezone'));
     }
 }

@@ -4,6 +4,7 @@ namespace Tests\Feature\Models;
 
 use App\Models\LineAccountLinkNonce;
 use App\Models\User;
+use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -62,6 +63,51 @@ class LineAccountLinkNonceModelTest extends TestCase
         $this->assertTrue($stored->user->is($user));
         $this->assertSame('2026-12-13 10:10:00', $stored->expires_at->toDateTimeString());
         $this->assertNull($stored->used_at);
+    }
+
+    public function test_issueFor_日本時間を渡した場合_同じ時刻の10分後に期限が切れること(): void
+    {
+        $nonce = LineAccountLinkNonce::issueFor(User::factory()->create(), $this->now->setTimezone('Asia/Tokyo'));
+
+        $this->assertSame('2026-12-13 10:10:00', LineAccountLinkNonce::query()->sole()->expires_at->toDateTimeString());
+        $this->assertNull(LineAccountLinkNonce::findUsable($nonce, $this->now->addMinutes(10)));
+    }
+
+    public function test_issueFor_変更できる日時を渡した場合_呼び出し側の日時を変えないこと(): void
+    {
+        $now = Carbon::parse('2026-12-13 10:00:00');
+
+        LineAccountLinkNonce::issueFor(User::factory()->create(), $now);
+
+        $this->assertSame('2026-12-13 10:00:00', $now->toDateTimeString());
+    }
+
+    public function test_claim_未使用の場合_使用済みにしてtrueを返すこと(): void
+    {
+        $nonce = LineAccountLinkNonce::issueFor(User::factory()->create(), $this->now);
+        $usable = LineAccountLinkNonce::findUsable($nonce, $this->now);
+
+        $this->assertTrue($usable->claim($this->now));
+        $this->assertSame('2026-12-13 10:00:00', $usable->used_at->toDateTimeString());
+    }
+
+    public function test_claim_別のリクエストが先に使用済みにした場合_falseを返すこと(): void
+    {
+        $nonce = LineAccountLinkNonce::issueFor(User::factory()->create(), $this->now);
+        $first = LineAccountLinkNonce::findUsable($nonce, $this->now);
+        $second = LineAccountLinkNonce::findUsable($nonce, $this->now);
+
+        $first->claim($this->now);
+
+        $this->assertFalse($second->claim($this->now));
+    }
+
+    public function test_claim_期限が切れている場合_falseを返すこと(): void
+    {
+        $nonce = LineAccountLinkNonce::issueFor(User::factory()->create(), $this->now);
+        $usable = LineAccountLinkNonce::findUsable($nonce, $this->now);
+
+        $this->assertFalse($usable->claim($this->now->addMinutes(10)));
     }
 
     public function test_findUsable_期限内で未使用の場合_そのnonceを返すこと(): void

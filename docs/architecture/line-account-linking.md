@@ -49,7 +49,11 @@ Steps 1 to 5 are built in #49. This document records the data they rely on.
 - A nonce expires 10 minutes after it is issued, the same lifetime as LINE's link
   token. `findUsable()` and the `usableAt` scope exclude nonces that have expired
   (at the expiry time itself) or been used.
-- Marking a nonce as used, atomically, belongs to the linking step (#49).
+- `claim()` marks a nonce as used with one conditional `UPDATE … WHERE used_at IS NULL`
+  and succeeds only when it changed the row. LINE may redeliver a webhook, and
+  two deliveries of the same `accountLink` event must not both link.
+- Times passed in are converted to the application timezone (UTC) before they are
+  stored or compared, so a Japan time cannot shift the expiry by 9 hours.
 
 ## Unlinking
 
