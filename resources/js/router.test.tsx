@@ -98,6 +98,24 @@ describe('router', () => {
         expect(router.state.location.pathname).toBe('/admin');
     });
 
+    it('管理者がログイン後の画面を開いた場合、管理者用の帯を出すこと', async () => {
+        stubApi(signedInAs(admin));
+
+        renderAt('/admin');
+
+        await screen.findByText('管理者の画面は準備中です');
+        expect(screen.getByText('管理者用')).toBeInTheDocument();
+    });
+
+    it('住人がログイン後の画面を開いた場合、管理者用の帯を出さないこと', async () => {
+        stubApi(signedInAs(resident));
+
+        renderAt('/resident');
+
+        await screen.findByText('ホーム画面は準備中です');
+        expect(screen.queryByText('管理者用')).not.toBeInTheDocument();
+    });
+
     it('マスターが管理者の画面を開いた場合、管理者のホームを表示すること', async () => {
         stubApi(signedInAs(master));
 

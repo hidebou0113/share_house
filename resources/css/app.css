@@ -31,6 +31,9 @@
     --color-info-light: #eff8ff;
     --color-success: #2d6b56;
     --color-success-light: #e7f2ec;
+    /* Marks the pages of the master and administrator accounts (#93): white text on it is 14.68:1. */
+    --color-operator: #1f2937;
+    --color-operator-hover: #111827;
 
     --radius-sm: 8px;
     --radius-md: 10px;

@@ -74,4 +74,17 @@ describe('LoginPage', () => {
             '/admin/forgot-password',
         );
     });
+
+    it('管理者のログイン画面の場合、管理者用の帯と濃い色のボタンを出すこと', () => {
+        render(<LoginPage portal="admin" onSignedIn={vi.fn()} />);
+
+        expect(screen.getByText('管理者用')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'ログイン' })).toHaveClass('bg-operator');
+    });
+
+    it('住人のログイン画面の場合、管理者用の帯を出さないこと', () => {
+        render(<LoginPage portal="resident" onSignedIn={vi.fn()} />);
+
+        expect(screen.queryByText('管理者用')).not.toBeInTheDocument();
+    });
 });

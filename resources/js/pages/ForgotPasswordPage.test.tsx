@@ -42,4 +42,10 @@ describe('ForgotPasswordPage', () => {
 
         expect(screen.getByRole('link', { name: 'ログイン画面に戻る' })).toHaveAttribute('href', '/admin/login');
     });
+
+    it('管理者の場合、管理者用の帯を出すこと', () => {
+        render(<ForgotPasswordPage portal="admin" />);
+
+        expect(screen.getByText('管理者用')).toBeInTheDocument();
+    });
 });

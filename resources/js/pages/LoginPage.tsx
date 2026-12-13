@@ -4,6 +4,7 @@ import { Field, Input } from '../components/ui/Field';
 import { Notice } from '../components/ui/Notice';
 import { ApiError, logIn, type CurrentUser, type LoginPortal } from '../lib/api';
 import { PASSWORD_PAGES } from '../lib/auth';
+import { PasswordPageLayout } from './PasswordPageLayout';
 
 type LoginPageProps = {
     portal: LoginPortal;
@@ -52,11 +53,7 @@ export function LoginPage({ portal, onSignedIn, notice }: LoginPageProps) {
     }
 
     return (
-        <main id="main" className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center gap-8 px-4 py-12">
-            <header className="flex flex-col gap-1">
-                <p className="text-[13px] font-medium text-text-secondary">シェアハウス</p>
-                <h1 className="text-2xl font-semibold text-text-primary">{TITLES[portal]}</h1>
-            </header>
+        <PasswordPageLayout portal={portal} title={TITLES[portal]}>
             {notice !== undefined && <Notice tone="info">{notice}</Notice>}
             <form className="flex flex-col gap-5" onSubmit={(event) => void handleSubmit(event)} noValidate>
                 {error !== null && <Notice tone="danger">{error}</Notice>}
@@ -80,13 +77,13 @@ export function LoginPage({ portal, onSignedIn, notice }: LoginPageProps) {
                         onChange={(event) => setPassword(event.target.value)}
                     />
                 </Field>
-                <Button type="submit" disabled={submitting}>
+                <Button type="submit" variant={portal === 'admin' ? 'operator' : 'primary'} disabled={submitting}>
                     {submitting ? 'ログインしています…' : 'ログイン'}
                 </Button>
             </form>
             <a href={PASSWORD_PAGES[portal].forgot} className="self-center text-sm text-primary underline">
                 パスワードを忘れた場合
             </a>
-        </main>
+        </PasswordPageLayout>
     );
 }
