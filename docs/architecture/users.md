@@ -10,6 +10,15 @@ They are separate accounts with separate roles:
   dates and can join the duty rotation.
 - An `admin` account is an operator of the application. It is not a resident,
   has no residency dates, and never joins the duty rotation.
+- The `master` account is the one operator that may also add and stop
+  administrator accounts (#61, #83). It has every administrator power (the
+  `admin` gate and `/api/admin/*`) and is the only account that passes the
+  `master` gate. Like an administrator it has no residency dates. There is at
+  most one: the invisible generated column `master_marker` is 1 for the master
+  and NULL otherwise, and a unique index on it rejects a second master. The
+  screens to add and stop administrators come with the administrator screens
+  (phase 3). In production the first account is the master, created with
+  `app:create-user`.
 
 A person who both lives in the house and administers the application uses two
 accounts, for example with an email alias such as `name+admin@example.com`.
@@ -19,7 +28,7 @@ new administrator account.
 
 The three concerns remain independent:
 
-- `role` controls authorization (`admin` or `resident`).
+- `role` controls authorization (`master`, `admin`, or `resident`).
 - `move_in_date` and `move_out_date` describe the residency period of a
   resident account.
 - Rotation participation will be represented by a separate membership table in

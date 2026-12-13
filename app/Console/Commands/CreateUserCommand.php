@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Console\Command;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -26,7 +27,7 @@ class CreateUserCommand extends Command
      *
      * @var string
      */
-    protected $description = 'Create a resident or administrator account interactively';
+    protected $description = 'Create a resident, administrator, or master account interactively';
 
     /**
      * Execute the console command.
@@ -40,7 +41,17 @@ class CreateUserCommand extends Command
             array_column(UserRole::cases(), 'value'),
             UserRole::Resident->value,
         );
-        // Administrator accounts are operators, not residents, so they have no move-in date.
+        // Checked before asking for a password, so nobody types one for an account that cannot be created.
+        $masterExists = $role === UserRole::Master->value
+            && User::query()->where('role', UserRole::Master->value)->exists();
+
+        if ($masterExists) {
+            $this->components->error('A master account already exists. Only one master account is allowed.');
+
+            return self::FAILURE;
+        }
+
+        // The master and administrator accounts are operators, not residents, so they have no move-in date.
         $moveInDate = $role === UserRole::Resident->value
             ? trim((string) $this->ask('Move-in date (YYYY-MM-DD)'))
             : null;
@@ -84,7 +95,15 @@ class CreateUserCommand extends Command
         $user->role = UserRole::from($validated['role']);
         $user->move_in_date = $validated['move_in_date'];
         $user->move_out_date = null;
-        $user->save();
+
+        try {
+            $user->save();
+        } catch (UniqueConstraintViolationException) {
+            // The email or the single master account was taken at the same moment.
+            $this->components->error('The account could not be created because it conflicts with an existing account.');
+
+            return self::FAILURE;
+        }
 
         $this->components->info('User created successfully.');
 

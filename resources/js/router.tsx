@@ -14,7 +14,7 @@ import { HeaderLogOut, SidebarAccount } from './layouts/AccountActions';
 import { AppShell } from './layouts/AppShell';
 import { RootLayout } from './layouts/RootLayout';
 import type { NavigationItem } from './layouts/navigation';
-import { homePathFor, type AuthStore } from './lib/auth';
+import { homePathFor, isOperator, type AuthStore } from './lib/auth';
 import { AdminHomePage } from './pages/admin/AdminHomePage';
 import { ResidentSchedulePage } from './pages/resident/ResidentSchedulePage';
 import { LineLinkRoutePage, LoginRoutePage, ResidentHomeRoutePage, SettingsRoutePage } from './pages/routePages';
@@ -124,7 +124,7 @@ const residentSettingsRoute = createRoute({
 const adminNavigation: NavigationItem[] = [{ to: '/admin', label: 'ホーム', icon: LayoutDashboard }];
 
 /**
- * Administrator pages: only for administrator accounts. Residents are sent to their own pages.
+ * Administrator pages: for administrator accounts and the master account. Residents are sent to their own pages.
  */
 const adminRoute = createRoute({
     getParentRoute: () => rootRoute,
@@ -134,7 +134,7 @@ const adminRoute = createRoute({
             throw redirect({ to: '/login' });
         }
 
-        if (context.user.role !== 'admin') {
+        if (!isOperator(context.user)) {
             throw redirect({ to: homePathFor(context.user) });
         }
     },

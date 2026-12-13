@@ -29,7 +29,9 @@ class AppServiceProvider extends ServiceProvider
     {
         Model::shouldBeStrict(! $this->app->isProduction());
 
+        // The master account has every administrator power; only it passes the master gate.
         Gate::define('admin', fn (User $user): bool => $user->isAdmin());
+        Gate::define('master', fn (User $user): bool => $user->isMaster());
         // Check residency here too, so the gate stays safe even when used outside the resident middleware group.
         Gate::define('resident', fn (User $user): bool => $user->isResidentOn(app(JapanClock::class)->today()));
 

@@ -173,6 +173,42 @@ class UserModelTest extends TestCase
         $this->assertMatchesRegularExpression('/^U[0-9a-f]{32}$/', $user->line_user_id);
     }
 
+    public function test_role_2つ目のマスターを保存した場合_DBが拒否すること(): void
+    {
+        User::factory()->master()->create();
+
+        $this->expectException(UniqueConstraintViolationException::class);
+
+        User::factory()->master()->create();
+    }
+
+    public function test_moveInDate_マスターに指定した場合_DBが拒否すること(): void
+    {
+        $this->expectException(QueryException::class);
+
+        User::factory()->master()->create(['move_in_date' => '2026-01-05']);
+    }
+
+    public function test_isAdmin_マスターの場合_trueを返すこと(): void
+    {
+        $this->assertTrue(User::factory()->master()->make()->isAdmin());
+    }
+
+    public function test_isMaster_管理者の場合_falseを返すこと(): void
+    {
+        $this->assertFalse(User::factory()->admin()->make()->isMaster());
+    }
+
+    public function test_canSignInOn_マスターの場合_trueを返すこと(): void
+    {
+        $this->assertTrue(User::factory()->master()->make()->canSignInOn(CarbonImmutable::parse('2026-01-05', 'Asia/Tokyo')));
+    }
+
+    public function test_isResidentOn_マスターの場合_falseを返すこと(): void
+    {
+        $this->assertFalse(User::factory()->master()->make()->isResidentOn(CarbonImmutable::parse('2026-01-05', 'Asia/Tokyo')));
+    }
+
     public function test_role_PHPとMySQLの定義を比べた場合_値が一致すること(): void
     {
         $column = DB::selectOne(
