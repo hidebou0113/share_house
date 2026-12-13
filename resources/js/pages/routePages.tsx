@@ -1,4 +1,5 @@
-import { useNavigate, useRouteContext, useRouter, useSearch } from '@tanstack/react-router';
+import { useLoaderData, useNavigate, useRouteContext, useRouter, useSearch } from '@tanstack/react-router';
+import { Skeleton } from '../components/ui/Skeleton';
 import type { LoginPortal } from '../lib/api';
 import { homePathFor } from '../lib/auth';
 import { lineFriendUrl, useCurrentUser, useLineUnlink, useLogOut } from '../lib/session';
@@ -84,6 +85,23 @@ export function LineLinkRoutePage() {
  */
 export function ResidentHomeRoutePage() {
     const user = useCurrentUser();
+    const dashboard = useLoaderData({ from: '/resident/' });
 
-    return <ResidentHomePage lineLinked={user.line_linked} />;
+    return <ResidentHomePage lineLinked={user.line_linked} dashboard={dashboard} />;
+}
+
+/**
+ * Shown while the home page loads.
+ */
+export function ResidentHomeLoading() {
+    return (
+        <div className="flex flex-col gap-6">
+            <p role="status" className="sr-only">
+                読み込んでいます
+            </p>
+            <Skeleton className="h-16 w-full" />
+            <Skeleton className="h-12 w-2/3" />
+            <Skeleton className="h-40 w-full" />
+        </div>
+    );
 }

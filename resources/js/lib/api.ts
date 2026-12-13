@@ -221,3 +221,45 @@ export async function resetPassword(input: PasswordResetInput): Promise<void> {
         throw new ApiError(response.status, 'Could not reset the password.', await rejectedFields(response));
     }
 }
+
+export type CollectionDay = {
+    /** `YYYY-MM-DD` in Japan. */
+    date: string;
+    garbage_type: 'burnable' | 'plastic';
+    garbage_label: string;
+    /** The reminder for this day is stopped. */
+    skipped: boolean;
+    skip_reason: string | null;
+};
+
+export type DutyWeek = {
+    /** The Monday of the week, `YYYY-MM-DD`. */
+    week_start: string;
+    assignee: { name: string; is_me: boolean } | null;
+    /** False for a week whose assignee is only projected from the rotation order. */
+    confirmed: boolean;
+    collections: CollectionDay[];
+};
+
+export type ResidentDashboard = {
+    today: string;
+    current_week: DutyWeek;
+    my_next_duty: { week_start: string; weeks_until: number; confirmed: boolean } | null;
+    next_collection: CollectionDay | null;
+    upcoming_weeks: DutyWeek[];
+};
+
+/**
+ * Load the signed-in resident's home page data.
+ */
+export async function fetchResidentDashboard(): Promise<ResidentDashboard> {
+    const response = await send('/api/resident/dashboard');
+
+    if (!response.ok) {
+        throw new ApiError(response.status, 'Could not load the home page.');
+    }
+
+    const body = (await response.json()) as { data: ResidentDashboard };
+
+    return body.data;
+}
