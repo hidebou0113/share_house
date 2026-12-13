@@ -8,6 +8,8 @@ Route::view('/', 'app');
 Route::view('/login', 'app');
 Route::view('/resident/{path?}', 'app')->where('path', '.*');
 Route::view('/admin/{path?}', 'app')->where('path', '.*');
+// LINE opens this page with a link token to start account linking.
+Route::view('/line/link', 'app')->name('line.link');
 
 Route::prefix('api')->group(function () {
     Route::post('/login', [AuthenticatedSessionController::class, 'store'])

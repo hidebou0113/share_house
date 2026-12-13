@@ -19,6 +19,7 @@ class SpaPageTest extends TestCase
             '住人の下の階層' => ['/resident/schedule'],
             '管理者のホーム' => ['/admin'],
             '管理者の深い階層' => ['/admin/residents/1'],
+            'LINEの連携' => ['/line/link?linkToken=abc'],
         ];
     }
 

@@ -4,7 +4,9 @@ import {
     createRouter,
     Link,
     Outlet,
+    parseSearchWith,
     redirect,
+    stringifySearchWith,
     type RouterHistory,
 } from '@tanstack/react-router';
 import { CalendarDays, House, LayoutDashboard, Settings } from 'lucide-react';
@@ -16,7 +18,7 @@ import { homePathFor, type AuthStore } from './lib/auth';
 import { AdminHomePage } from './pages/admin/AdminHomePage';
 import { ResidentHomePage } from './pages/resident/ResidentHomePage';
 import { ResidentSchedulePage } from './pages/resident/ResidentSchedulePage';
-import { LoginRoutePage, SettingsRoutePage } from './pages/routePages';
+import { LineLinkRoutePage, LoginRoutePage, SettingsRoutePage } from './pages/routePages';
 
 export type RouterContext = {
     auth: AuthStore;
@@ -60,6 +62,22 @@ const loginRoute = createRoute({
         }
     },
     component: LoginRoutePage,
+});
+
+type LineLinkSearch = {
+    linkToken?: string;
+};
+
+/**
+ * Opened from LINE with `?linkToken=…`. Any account may open it; the page itself explains what each one can do.
+ */
+const lineLinkRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/line/link',
+    validateSearch: (search: Record<string, unknown>): LineLinkSearch => ({
+        linkToken: typeof search.linkToken === 'string' && search.linkToken !== '' ? search.linkToken : undefined,
+    }),
+    component: LineLinkRoutePage,
 });
 
 const residentNavigation: NavigationItem[] = [
@@ -135,12 +153,22 @@ const adminHomeRoute = createRoute({
 const routeTree = rootRoute.addChildren([
     indexRoute,
     loginRoute,
+    lineLinkRoute,
     residentRoute.addChildren([residentHomeRoute, residentScheduleRoute, residentSettingsRoute]),
     adminRoute.addChildren([adminHomeRoute]),
 ]);
 
 export function createAppRouter(auth: AuthStore, history?: RouterHistory) {
-    return createRouter({ routeTree, context: { auth }, history });
+    return createRouter({
+        routeTree,
+        context: { auth },
+        history,
+        // Keep every query value as the exact string in the URL, both when reading and when writing it back.
+        // The defaults treat values such as "12345" as JSON: reading turns an opaque token from LINE into a
+        // number, and writing wraps it in quotes.
+        parseSearch: parseSearchWith((value) => value),
+        stringifySearch: stringifySearchWith(JSON.stringify),
+    });
 }
 
 declare module '@tanstack/react-router' {

@@ -6,6 +6,8 @@ import { ApiError, logIn, type CurrentUser } from '../lib/api';
 
 type LoginPageProps = {
     onSignedIn: (user: CurrentUser) => void | Promise<void>;
+    /** Shown above the form, such as why the page asks to sign in. */
+    notice?: string;
 };
 
 /**
@@ -23,7 +25,7 @@ function messageFor(error: unknown): string {
     return 'ログインできませんでした。時間をおいてもう一度お試しください。';
 }
 
-export function LoginPage({ onSignedIn }: LoginPageProps) {
+export function LoginPage({ onSignedIn, notice }: LoginPageProps) {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [error, setError] = useState<string | null>(null);
@@ -48,6 +50,7 @@ export function LoginPage({ onSignedIn }: LoginPageProps) {
                 <p className="text-[13px] font-medium text-text-secondary">シェアハウス</p>
                 <h1 className="text-2xl font-semibold text-text-primary">ログイン</h1>
             </header>
+            {notice !== undefined && <Notice tone="info">{notice}</Notice>}
             <form className="flex flex-col gap-5" onSubmit={(event) => void handleSubmit(event)} noValidate>
                 {error !== null && <Notice tone="danger">{error}</Notice>}
                 <Field label="メールアドレス">

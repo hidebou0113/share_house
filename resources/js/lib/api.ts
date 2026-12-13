@@ -115,3 +115,24 @@ export async function logOut(): Promise<void> {
         throw new ApiError(response.status, 'Could not sign out.');
     }
 }
+
+/**
+ * Start LINE's account linking for the signed-in resident. Returns the LINE URL to open next.
+ */
+export async function startLineLink(linkToken: string): Promise<string> {
+    await prepareCsrfCookie();
+
+    const response = await send('/api/resident/line-link', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ link_token: linkToken }),
+    });
+
+    if (!response.ok) {
+        throw new ApiError(response.status, 'Could not start LINE account linking.');
+    }
+
+    const body = (await response.json()) as { data: { redirect_url: string } };
+
+    return body.data.redirect_url;
+}

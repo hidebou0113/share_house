@@ -17,6 +17,8 @@ return [
     'line' => [
         // Messaging API channel secret, used only to verify webhook signatures. Never log it.
         'channel_secret' => env('LINE_CHANNEL_SECRET'),
+        // Messaging API channel access token, sent as a Bearer token to the LINE API. Never log it.
+        'channel_access_token' => env('LINE_CHANNEL_ACCESS_TOKEN'),
     ],
 
     'postmark' => [
