@@ -1,0 +1,150 @@
+import {
+    createRootRouteWithContext,
+    createRoute,
+    createRouter,
+    Link,
+    Outlet,
+    redirect,
+    type RouterHistory,
+} from '@tanstack/react-router';
+import { CalendarDays, House, LayoutDashboard, Settings } from 'lucide-react';
+import { Notice } from './components/ui/Notice';
+import { HeaderLogOut, SidebarAccount } from './layouts/AccountActions';
+import { AppShell } from './layouts/AppShell';
+import type { NavigationItem } from './layouts/navigation';
+import { homePathFor, type AuthStore } from './lib/auth';
+import { AdminHomePage } from './pages/admin/AdminHomePage';
+import { ResidentHomePage } from './pages/resident/ResidentHomePage';
+import { ResidentSchedulePage } from './pages/resident/ResidentSchedulePage';
+import { LoginRoutePage, SettingsRoutePage } from './pages/routePages';
+
+export type RouterContext = {
+    auth: AuthStore;
+};
+
+/**
+ * The root loads the signed-in account before any page, so each page can decide whether it may be shown.
+ */
+const rootRoute = createRootRouteWithContext<RouterContext>()({
+    beforeLoad: async ({ context }) => ({ user: await context.auth.currentUser() }),
+    component: Outlet,
+    errorComponent: () => (
+        <main id="main" className="mx-auto w-full max-w-sm px-4 py-12">
+            <Notice tone="danger">画面を読み込めませんでした。時間をおいてページを再読み込みしてください。</Notice>
+        </main>
+    ),
+    notFoundComponent: () => (
+        <main id="main" className="mx-auto flex w-full max-w-sm flex-col gap-4 px-4 py-12">
+            <h1 className="text-2xl font-semibold text-text-primary">ページが見つかりません</h1>
+            <Link to="/" className="text-primary underline">
+                トップに戻る
+            </Link>
+        </main>
+    ),
+});
+
+const indexRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/',
+    beforeLoad: ({ context }) => {
+        throw redirect({ to: context.user === null ? '/login' : homePathFor(context.user) });
+    },
+});
+
+const loginRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/login',
+    beforeLoad: ({ context }) => {
+        if (context.user !== null) {
+            throw redirect({ to: homePathFor(context.user) });
+        }
+    },
+    component: LoginRoutePage,
+});
+
+const residentNavigation: NavigationItem[] = [
+    { to: '/resident', label: 'ホーム', icon: House },
+    { to: '/resident/schedule', label: '予定', icon: CalendarDays },
+    { to: '/resident/settings', label: '設定', icon: Settings },
+];
+
+/**
+ * Resident pages: only for resident accounts. Administrators are sent to their own pages.
+ */
+const residentRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/resident',
+    beforeLoad: ({ context }) => {
+        if (context.user === null) {
+            throw redirect({ to: '/login' });
+        }
+
+        if (context.user.role !== 'resident') {
+            throw redirect({ to: homePathFor(context.user) });
+        }
+    },
+    component: () => <AppShell items={residentNavigation} sidebarFooter={<SidebarAccount />} />,
+});
+
+const residentHomeRoute = createRoute({
+    getParentRoute: () => residentRoute,
+    path: '/',
+    component: ResidentHomePage,
+});
+
+const residentScheduleRoute = createRoute({
+    getParentRoute: () => residentRoute,
+    path: '/schedule',
+    component: ResidentSchedulePage,
+});
+
+const residentSettingsRoute = createRoute({
+    getParentRoute: () => residentRoute,
+    path: '/settings',
+    component: SettingsRoutePage,
+});
+
+const adminNavigation: NavigationItem[] = [{ to: '/admin', label: 'ホーム', icon: LayoutDashboard }];
+
+/**
+ * Administrator pages: only for administrator accounts. Residents are sent to their own pages.
+ */
+const adminRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/admin',
+    beforeLoad: ({ context }) => {
+        if (context.user === null) {
+            throw redirect({ to: '/login' });
+        }
+
+        if (context.user.role !== 'admin') {
+            throw redirect({ to: homePathFor(context.user) });
+        }
+    },
+    component: () => (
+        <AppShell items={adminNavigation} sidebarFooter={<SidebarAccount />} headerAction={<HeaderLogOut />} />
+    ),
+});
+
+const adminHomeRoute = createRoute({
+    getParentRoute: () => adminRoute,
+    path: '/',
+    component: AdminHomePage,
+});
+
+const routeTree = rootRoute.addChildren([
+    indexRoute,
+    loginRoute,
+    residentRoute.addChildren([residentHomeRoute, residentScheduleRoute, residentSettingsRoute]),
+    adminRoute.addChildren([adminHomeRoute]),
+]);
+
+export function createAppRouter(auth: AuthStore, history?: RouterHistory) {
+    return createRouter({ routeTree, context: { auth }, history });
+}
+
+declare module '@tanstack/react-router' {
+    interface Register {
+        router: ReturnType<typeof createAppRouter>;
+    }
+}

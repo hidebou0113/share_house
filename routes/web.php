@@ -3,9 +3,11 @@
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+// The React app owns these pages and routes between them in the browser. Laravel only serves the page.
+Route::view('/', 'app');
+Route::view('/login', 'app');
+Route::view('/resident/{path?}', 'app')->where('path', '.*');
+Route::view('/admin/{path?}', 'app')->where('path', '.*');
 
 Route::prefix('api')->group(function () {
     Route::post('/login', [AuthenticatedSessionController::class, 'store'])
