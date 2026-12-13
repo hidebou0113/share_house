@@ -23,7 +23,7 @@ class CalendarRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'month' => ['required', 'string', 'regex:/^\d{4}-(0[1-9]|1[0-2])$/'],
+            'month' => ['required', 'string', 'regex:/^\d{4}-(0[1-9]|1[0-2])\z/'],
         ];
     }
 

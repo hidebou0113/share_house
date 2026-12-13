@@ -74,6 +74,16 @@ class ResidentCalendarTest extends TestCase
         $this->calendarAs($this->first->user, '2026-08')->assertJsonValidationErrors('month');
     }
 
+    public function test_calendar_表示できる最後の月の場合_200を返すこと(): void
+    {
+        $this->calendarAs($this->first->user, '2026-07')->assertOk()->assertJsonPath('data.max_month', '2026-07');
+    }
+
+    public function test_calendar_表示できる最初の月の場合_200を返すこと(): void
+    {
+        $this->calendarAs($this->first->user, '2025-01')->assertOk()->assertJsonPath('data.min_month', '2025-01');
+    }
+
     public function test_calendar_月の形式が正しくない場合_422を返すこと(): void
     {
         $this->calendarAs($this->first->user, '2026-13')->assertJsonValidationErrors('month');

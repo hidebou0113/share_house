@@ -35,7 +35,11 @@ class ResidentCalendarController extends Controller
         $month = $request->month();
         $currentMonth = $today->startOfMonth();
 
-        if ($month->lt($currentMonth->subMonths(self::MONTHS_BACK)) || $month->gt($currentMonth->addMonths(self::MONTHS_AHEAD))) {
+        $minMonth = $currentMonth->subMonths(self::MONTHS_BACK)->format('Y-m');
+        $maxMonth = $currentMonth->addMonths(self::MONTHS_AHEAD)->format('Y-m');
+
+        // Compared as `YYYY-MM` strings: the requested month and Japan's today are in different timezones.
+        if ($month->format('Y-m') < $minMonth || $month->format('Y-m') > $maxMonth) {
             throw ValidationException::withMessages(['month' => [__('This month cannot be shown.')]]);
         }
 
@@ -45,8 +49,8 @@ class ResidentCalendarController extends Controller
         return response()->json(['data' => [
             'month' => $month->format('Y-m'),
             'today' => $today->toDateString(),
-            'min_month' => $currentMonth->subMonths(self::MONTHS_BACK)->format('Y-m'),
-            'max_month' => $currentMonth->addMonths(self::MONTHS_AHEAD)->format('Y-m'),
+            'min_month' => $minMonth,
+            'max_month' => $maxMonth,
             'weeks' => array_map(
                 fn (ScheduledWeek $week): array => ResidentDashboardResource::week($week, $user),
                 $schedule->between($firstWeek, $lastWeek),
