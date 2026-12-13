@@ -1,8 +1,8 @@
 # Sending LINE push messages
 
 Duty reminders are push messages to one resident's LINE user ID.
-`LineMessagingApi::push()` sends them; deciding what and when to send belongs
-to `duty:notify`.
+`LineMessagingApi::push()` sends them; `DutyReminderSender`, called by
+`duty:notify`, decides what to send and records the result.
 
 ## Why a retry key
 
@@ -57,3 +57,39 @@ Each reminder is one row in `duty_notifications`:
 | `line_retry_key` | A UUID made when the row is created (`DutyNotification::creating`). It is unique, and the model refuses to change it, so every attempt sends the same key. |
 
 `INDEX(status, collection_date)` serves the search for reminders still to send.
+
+## Sending a reminder (`duty:notify`)
+
+`DutyReminderSender::sendForTomorrow()` handles tomorrow's collection day in
+Japan time:
+
+1. Nothing is sent when tomorrow is not a collection day or is stopped with
+   `duty:skip`. When the week has no confirmed assignee yet, a warning is logged
+   and nothing is recorded; the hourly `rotation:assign` lets a later run send it.
+2. The day's row is found or created with the week's assignee as the recipient.
+   Two runs creating it at once end with one row (unique index).
+3. In a transaction that locks the row: a row that is no longer `pending` is
+   left alone. A recipient who is not a resident on the collection day, or has
+   no LINE link, makes the row `failed` with that reason and nothing is sent.
+   Otherwise `attempts` is increased and committed.
+4. LINE is called outside the transaction, with the row's retry key. The text is
+   built only from the row (date and garbage type), so every attempt sends the
+   same text, as LINE requires.
+5. The outcome is recorded on the row, locked again. Another run may have
+   finished in the meantime: a reminder that reached LINE always ends as `sent`,
+   and a `sent` row is never changed again.
+
+| Outcome (row still `pending`) | Status |
+| --- | --- |
+| `Sent`, `AlreadyAccepted` | `sent`, with `sent_at` |
+| `Retryable` below `DutyReminderSender::MAX_ATTEMPTS` (5) | stays `pending`, `last_error` set |
+| `Retryable` at the limit | `failed` ("Gave up after 5 attempts. …") |
+| `Failed` | `failed`, with LINE's reason |
+
+A missing access token is treated as retryable, so it can be fixed before the
+evening is over. A failed reminder is logged as a warning and does not fail the
+command, so one bad day never blocks the next. No queue is used: the command
+sends synchronously.
+
+A row left `pending` after the evening is never retried, because each run only
+handles tomorrow; `duty:status` (#54) shows such rows.

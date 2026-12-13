@@ -8,6 +8,7 @@ use App\Models\RotationMembership;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class DutyNotifyCommandTest extends TestCase
@@ -70,17 +71,48 @@ class DutyNotifyCommandTest extends TestCase
         $this->assertDatabaseCount('duty_assignments', 0);
     }
 
-    public function test_dutyNotify_dryRunを付けない場合_送信せず失敗すること(): void
+    public function test_dutyNotify_dryRunを付けない場合_送信して状態を表示すること(): void
     {
+        config(['services.line.channel_access_token' => 'test-access-token']);
+        Http::fake(['api.line.me/*' => Http::response(['sentMessages' => []])]);
+        $this->travelTo(CarbonImmutable::parse('2026-01-05 21:00:00', 'Asia/Tokyo'));
+        $this->confirmDuty('Alice', '2026-01-05', 'U4af4980629a1b2c3d4e5f60718293a4b');
+
         $this->artisan('duty:notify')
-            ->expectsOutputToContain('Sending is not available yet. Run with --dry-run.')
-            ->assertFailed();
+            ->expectsOutputToContain('sent')
+            ->assertSuccessful();
+
+        Http::assertSentCount(1);
     }
 
-    private function confirmDuty(string $name, string $week): void
+    public function test_dutyNotify_dryRunを付けない場合で送る通知がないとき_成功して送らないこと(): void
+    {
+        Http::fake();
+        $this->travelTo(CarbonImmutable::parse('2026-01-07 21:00:00', 'Asia/Tokyo'));
+
+        $this->artisan('duty:notify')
+            ->expectsOutputToContain('No reminder to send for tomorrow.')
+            ->assertSuccessful();
+
+        Http::assertNothingSent();
+    }
+
+    public function test_dutyNotify_dryRunの場合_LINEに送らず記録も作らないこと(): void
+    {
+        Http::fake();
+        $this->travelTo(CarbonImmutable::parse('2026-01-05 21:00:00', 'Asia/Tokyo'));
+        $this->confirmDuty('Alice', '2026-01-05', 'U4af4980629a1b2c3d4e5f60718293a4b');
+
+        $this->artisan('duty:notify', ['--dry-run' => true])->assertSuccessful();
+
+        Http::assertNothingSent();
+        $this->assertDatabaseCount('duty_notifications', 0);
+    }
+
+    private function confirmDuty(string $name, string $week, ?string $lineUserId = null): void
     {
         $membership = RotationMembership::factory()
-            ->for(User::factory()->state(['name' => $name, 'move_in_date' => '2026-01-01']))
+            ->for(User::factory()->state(['name' => $name, 'move_in_date' => '2026-01-01', 'line_user_id' => $lineUserId]))
             ->create(['starts_on' => '2026-01-05']);
 
         DutyAssignment::factory()->for($membership)->create(['week_start_date' => $week]);
