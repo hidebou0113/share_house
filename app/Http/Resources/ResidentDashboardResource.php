@@ -61,6 +61,9 @@ class ResidentDashboardResource extends JsonResource
             'assignee' => $week->membership === null ? null : [
                 'name' => $week->membership->user->name,
                 'is_me' => $week->membership->user_id === $viewer->id,
+                // One of six colors for the calendar (#111), the same for a resident every week. Six is the most
+                // residents the house has, so nobody shares a color.
+                'color' => ($week->membership->position - 1) % 6,
             ],
             'confirmed' => $week->confirmed,
             'collections' => array_map(fn (array $collection): array => self::collectionDay($collection), $week->collections),

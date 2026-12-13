@@ -31,23 +31,29 @@ async function renderCalendar(overrides: Partial<ResidentCalendar> = {}) {
 }
 
 describe('ResidentSchedulePage', () => {
-    it('月を開いた場合、週ごとの当番の名前を表示すること', async () => {
+    it('月を開いた場合、この月の当番を色の凡例として表示すること', async () => {
         await renderCalendar();
 
-        expect(screen.getByText('当番：二郎')).toBeInTheDocument();
-        expect(screen.getByText('当番：花子（あなた）')).toBeInTheDocument();
+        const legend = screen.getByRole('list', { name: 'この月の当番' });
+        expect(
+            within(legend)
+                .getAllByRole('listitem')
+                .map((item) => item.textContent),
+        ).toEqual(['二郎', '三郎', '花子（あなた）']);
     });
 
     it('収集日の場合、日付とゴミの種類を読み上げられるようにすること', async () => {
         await renderCalendar();
 
-        expect(screen.getByRole('gridcell', { name: '1月6日、燃えるゴミ' })).toBeInTheDocument();
+        expect(screen.getByRole('gridcell', { name: '1月6日、燃えるゴミ、当番は二郎さん' })).toBeInTheDocument();
     });
 
     it('通知を止めた日の場合、通知なしと読み上げられるようにすること', async () => {
         await renderCalendar();
 
-        expect(screen.getByRole('gridcell', { name: '1月13日、燃えるゴミ、通知なし' })).toBeInTheDocument();
+        expect(
+            screen.getByRole('gridcell', { name: '1月13日、燃えるゴミ、当番は三郎さん（予定）、通知なし' }),
+        ).toBeInTheDocument();
     });
 
     it('出しましたの報告がある日の場合、出しましたと読み上げられるようにすること', async () => {
@@ -58,14 +64,31 @@ describe('ResidentSchedulePage', () => {
         );
         await renderCalendar({ weeks });
 
-        expect(screen.getByRole('gridcell', { name: '1月6日、燃えるゴミ、出しました' })).toBeInTheDocument();
+        expect(
+            screen.getByRole('gridcell', { name: '1月6日、燃えるゴミ、当番は二郎さん、出しました' }),
+        ).toBeInTheDocument();
     });
 
-    it('見込みの週の場合、予定と表示すること', async () => {
-        await renderCalendar();
+    it('収集日に自分が当番の場合、その日にあなたと表示すること', async () => {
+        const weeks = [
+            {
+                ...residentCalendar.weeks[2],
+                collections: [
+                    {
+                        date: '2026-01-20',
+                        garbage_type: 'burnable' as const,
+                        garbage_label: '燃えるゴミ',
+                        skipped: false,
+                        skip_reason: null,
+                        reported: false,
+                    },
+                ],
+            },
+        ];
+        await renderCalendar({ weeks });
 
-        const week = screen.getByText('当番：三郎').parentElement!;
-        expect(within(week).getByText('予定')).toBeInTheDocument();
+        const day = screen.getByRole('gridcell', { name: '1月20日、燃えるゴミ、当番はあなた（予定）' });
+        expect(within(day).getByText('あなた')).toBeInTheDocument();
     });
 
     it('前後の月がある場合、その月へのリンクを出すこと', async () => {
