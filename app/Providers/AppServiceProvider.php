@@ -44,12 +44,13 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(5)->by($email.'|'.$request->ip());
         });
 
-        // Forgotten-password requests send email, so they are limited per address and per network address.
+        // Forgotten-password requests send email, so they are limited per address and network address, and per
+        // network address. The address alone is not a key, so nobody can use up the limit of someone else's address.
         RateLimiter::for('password-reset', function (Request $request): array {
             $email = Str::lower(trim((string) $request->input('email')));
 
             return [
-                Limit::perMinute(3)->by('email|'.$email),
+                Limit::perMinute(3)->by('email|'.$email.'|'.$request->ip()),
                 Limit::perHour(20)->by('ip|'.$request->ip()),
             ];
         });

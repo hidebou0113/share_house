@@ -4,6 +4,7 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Enums\UserRole;
+use App\Notifications\QueuedResetPassword;
 use Carbon\CarbonInterface;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -88,5 +89,15 @@ class User extends Authenticatable
         return $this->move_in_date->toDateString() <= $targetDate
             && ($this->move_out_date === null
                 || $targetDate <= $this->move_out_date->toDateString());
+    }
+
+    /**
+     * Queue the password reset email, so the forgotten-password answer does not depend on the mail server.
+     *
+     * @param  string  $token
+     */
+    public function sendPasswordResetNotification(#[\SensitiveParameter] $token): void
+    {
+        $this->notify(new QueuedResetPassword($token));
     }
 }

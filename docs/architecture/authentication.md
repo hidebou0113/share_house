@@ -87,20 +87,27 @@ Laravel's password broker is used (`PasswordResetController`, #88).
 
 1. The login pages link to `/admin/forgot-password` or
    `/resident/forgot-password`, where the email address is entered.
-2. `POST /api/forgot-password` sends a reset link with a token valid for 60
-   minutes. It answers 204 for registered and unknown addresses alike, and
-   also when a link was sent moments ago, so it does not reveal which addresses
-   have accounts. It is limited to 3 requests a minute per address and 20 an
-   hour per network address (`password-reset` limiter).
-3. The link opens the reset page of the account's kind
+2. `POST /api/forgot-password` queues a reset link with a token valid for 60
+   minutes (`QueuedResetPassword`). It answers 204 for registered and unknown
+   addresses alike, and also when a link was sent moments ago, so it does not
+   reveal which addresses have accounts. The mail is queued so that a slow or
+   failing mail server cannot make registered addresses answer differently.
+   The scheduler runs `queue:work --stop-when-empty` every minute, so
+   production needs no separate worker process. Requests are limited to 3 a
+   minute per address and network address, and 20 an hour per network address
+   (`password-reset` limiter); the address alone is not a key, so nobody can
+   use up the limit of someone else's address.
+3. The link is built from `APP_URL`, never from the request's Host header, so a
+   forged header cannot point a genuine email at another site.
+4. The link opens the reset page of the account's kind
    (`/admin/reset-password` for the master and administrators,
    `/resident/reset-password` for residents) with `?token=…&email=…`. The mail
    is written in Japanese (`ResetPassword::toMailUsing`).
-4. `POST /api/reset-password` checks the token, sets the new password, rotates
+5. `POST /api/reset-password` checks the token, sets the new password, rotates
    the remember token, and deletes every database session of the account, since
    someone else may have been using the forgotten password. A wrong, used, or
    expired token, and an unknown address, all fail with one error on `token`.
-5. The person then signs in on their login page. Signing in still checks the
+6. The person then signs in on their login page. Signing in still checks the
    residency dates, so a moved-out resident who resets a password still cannot
    sign in.
 

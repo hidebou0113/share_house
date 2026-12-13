@@ -3,13 +3,15 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
+use App\Notifications\QueuedResetPassword;
 use Carbon\CarbonImmutable;
-use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Notifications\SendQueuedNotifications;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Queue;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -39,7 +41,7 @@ class PasswordResetTest extends TestCase
 
         $this->postJson('/api/forgot-password', ['email' => ' RESIDENT@EXAMPLE.COM '])->assertNoContent();
 
-        Notification::assertSentTo($user, ResetPassword::class);
+        Notification::assertSentTo($user, QueuedResetPassword::class);
     }
 
     public function test_forgotPassword_未登録のメールアドレスの場合_登録済みと同じ応答を返すこと(): void
@@ -75,6 +77,31 @@ class PasswordResetTest extends TestCase
         $this->postJson('/api/forgot-password', ['email' => 'unknown@example.com'])->assertTooManyRequests();
     }
 
+    public function test_forgotPassword_登録済みのメールアドレスの場合_メールをその場で送らずキューに入れること(): void
+    {
+        Queue::fake();
+        $this->createResident();
+
+        $this->postJson('/api/forgot-password', ['email' => 'resident@example.com'])->assertNoContent();
+
+        Queue::assertPushed(SendQueuedNotifications::class, fn (SendQueuedNotifications $job): bool => $job->notification instanceof QueuedResetPassword);
+    }
+
+    public function test_forgotPassword_別のIPから同じメールアドレスで上限まで送られた場合_自分のIPからは送れること(): void
+    {
+        Notification::fake();
+
+        foreach (range(1, 3) as $attempt) {
+            $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])
+                ->postJson('/api/forgot-password', ['email' => 'resident@example.com'])
+                ->assertNoContent();
+        }
+
+        $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.7'])
+            ->postJson('/api/forgot-password', ['email' => 'resident@example.com'])
+            ->assertNoContent();
+    }
+
     public function test_forgotPassword_住人の場合_住人の再設定画面へのリンクを送ること(): void
     {
         Notification::fake();
@@ -82,7 +109,7 @@ class PasswordResetTest extends TestCase
 
         $this->postJson('/api/forgot-password', ['email' => $user->email])->assertNoContent();
 
-        Notification::assertSentTo($user, ResetPassword::class, function (ResetPassword $notification) use ($user): bool {
+        Notification::assertSentTo($user, QueuedResetPassword::class, function (QueuedResetPassword $notification) use ($user): bool {
             $url = $notification->toMail($user)->actionUrl;
 
             return str_starts_with($url, config('app.url').'/resident/reset-password?token=')
@@ -97,7 +124,7 @@ class PasswordResetTest extends TestCase
 
         $this->postJson('/api/forgot-password', ['email' => $master->email])->assertNoContent();
 
-        Notification::assertSentTo($master, ResetPassword::class, fn (ResetPassword $notification): bool => str_starts_with(
+        Notification::assertSentTo($master, QueuedResetPassword::class, fn (QueuedResetPassword $notification): bool => str_starts_with(
             $notification->toMail($master)->actionUrl,
             config('app.url').'/admin/reset-password?token=',
         ));
@@ -113,7 +140,7 @@ class PasswordResetTest extends TestCase
             ->postJson('http://attacker.example/api/forgot-password', ['email' => $user->email])
             ->assertNoContent();
 
-        Notification::assertSentTo($user, ResetPassword::class, fn (ResetPassword $notification): bool => str_starts_with(
+        Notification::assertSentTo($user, QueuedResetPassword::class, fn (QueuedResetPassword $notification): bool => str_starts_with(
             $notification->toMail($user)->actionUrl,
             'https://sharehouse.example/resident/reset-password?token=',
         ));

@@ -162,7 +162,11 @@ LINE の ID は形式だけ正しい仮のものなので、本物の LINE に�
 ./vendor/bin/sail artisan duty:status
 ```
 
-パスワードを忘れた場合の再設定メールは、ローカルでは送信されず `storage/logs/laravel.log` に書き出されます。ログの中の再設定リンクをブラウザで開いて確認します。
+パスワードを忘れた場合の再設定メールは、キューに入ってから送られます。ローカルでは送信されず `storage/logs/laravel.log` に書き出されるので、キューを処理してからログの中の再設定リンクをブラウザで開いて確認します。
+
+```bash
+./vendor/bin/sail artisan queue:work --stop-when-empty
+```
 
 本番では、このシーダーは使いません。最初のアカウントは `php artisan app:create-user` で、役割に `master` を選んで作ります。
 
