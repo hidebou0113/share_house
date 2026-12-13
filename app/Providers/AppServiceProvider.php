@@ -4,13 +4,16 @@ namespace App\Providers;
 
 use App\Models\User;
 use App\Support\JapanClock;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -39,6 +42,52 @@ class AppServiceProvider extends ServiceProvider
             $email = Str::lower(trim((string) $request->input('email')));
 
             return Limit::perMinute(5)->by($email.'|'.$request->ip());
+        });
+
+        // Forgotten-password requests send email, so they are limited per address and per network address.
+        RateLimiter::for('password-reset', function (Request $request): array {
+            $email = Str::lower(trim((string) $request->input('email')));
+
+            return [
+                Limit::perMinute(3)->by('email|'.$email),
+                Limit::perHour(20)->by('ip|'.$request->ip()),
+            ];
+        });
+
+        // One rule for every new password: account creation and password reset.
+        Password::defaults(fn (): Password => Password::min(12)->max(255)->letters()->numbers());
+
+        $this->configurePasswordResetMail();
+    }
+
+    /**
+     * Send the reset link to the account's own kind of reset page, with a Japanese message.
+     */
+    private function configurePasswordResetMail(): void
+    {
+        ResetPassword::createUrlUsing(function (User $user, string $token): string {
+            $page = $user->isAdmin() ? '/admin/reset-password' : '/resident/reset-password';
+            $query = http_build_query(
+                ['token' => $token, 'email' => $user->getEmailForPasswordReset()],
+                '',
+                '&',
+                PHP_QUERY_RFC3986,
+            );
+
+            return url($page).'?'.$query;
+        });
+
+        ResetPassword::toMailUsing(function (User $user, string $token): MailMessage {
+            $minutes = (int) config('auth.passwords.'.config('auth.defaults.passwords').'.expire');
+
+            return (new MailMessage)
+                ->subject('【シェアハウス】パスワードの再設定')
+                ->greeting($user->name.' さん')
+                ->line('パスワードの再設定を受け付けました。次のボタンから新しいパスワードを設定してください。')
+                ->action('パスワードを再設定する', (string) call_user_func(ResetPassword::$createUrlCallback, $user, $token))
+                ->line(sprintf('このリンクの有効期限は %d 分です。', $minutes))
+                ->line('心当たりがない場合は、このメールを無視してください。パスワードは変わりません。')
+                ->salutation('シェアハウス');
         });
     }
 }

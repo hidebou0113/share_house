@@ -19,6 +19,8 @@ application.
 | POST | `/api/login` | Validate credentials and the login page (`portal`), and create a session |
 | GET | `/api/me` | Return the signed-in account's public fields (residents and administrators) |
 | POST | `/api/logout` | Invalidate the authenticated session |
+| POST | `/api/forgot-password` | Email a password reset link (same answer for every address) |
+| POST | `/api/reset-password` | Set a new password with the token from the link |
 
 ## Login flow
 
@@ -71,3 +73,36 @@ Production must use HTTPS with `APP_DEBUG=false` and
 `SESSION_SECURE_COOKIE=true`. The session cookie remains HTTP-only with
 `SameSite=Lax`. `APP_URL` must match the public application origin so Sanctum
 can recognize the first-party SPA.
+
+## Password rule
+
+Every new password must have at least 12 characters and contain both letters
+and digits (`Password::defaults()` in `AppServiceProvider`). Account creation
+(`app:create-user`) and password reset use the same rule (#88). Symbols and
+upper-case letters are not required: length matters more than composition rules.
+
+## Password reset
+
+Laravel's password broker is used (`PasswordResetController`, #88).
+
+1. The login pages link to `/admin/forgot-password` or
+   `/resident/forgot-password`, where the email address is entered.
+2. `POST /api/forgot-password` sends a reset link with a token valid for 60
+   minutes. It answers 204 for registered and unknown addresses alike, and
+   also when a link was sent moments ago, so it does not reveal which addresses
+   have accounts. It is limited to 3 requests a minute per address and 20 an
+   hour per network address (`password-reset` limiter).
+3. The link opens the reset page of the account's kind
+   (`/admin/reset-password` for the master and administrators,
+   `/resident/reset-password` for residents) with `?token=…&email=…`. The mail
+   is written in Japanese (`ResetPassword::toMailUsing`).
+4. `POST /api/reset-password` checks the token, sets the new password, rotates
+   the remember token, and deletes every database session of the account, since
+   someone else may have been using the forgotten password. A wrong, used, or
+   expired token, and an unknown address, all fail with one error on `token`.
+5. The person then signs in on their login page. Signing in still checks the
+   residency dates, so a moved-out resident who resets a password still cannot
+   sign in.
+
+Locally `MAIL_MAILER=log` writes the mail to `storage/logs/laravel.log`. The
+production mail service is decided with the server setup (#55).

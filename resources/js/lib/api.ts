@@ -21,6 +21,8 @@ export class ApiError extends Error {
     constructor(
         public readonly status: number,
         message: string,
+        /** The request fields Laravel rejected, for a 422 answer. */
+        public readonly fields: readonly string[] = [],
     ) {
         super(message);
         this.name = 'ApiError';
@@ -50,6 +52,23 @@ async function send(path: string, init: RequestInit = {}): Promise<Response> {
         return await fetch(path, { ...init, headers, credentials: 'same-origin' });
     } catch {
         throw new ApiError(0, 'Network request failed.');
+    }
+}
+
+/**
+ * The names of the fields in a Laravel validation error (422), or none for any other answer.
+ */
+async function rejectedFields(response: Response): Promise<string[]> {
+    if (response.status !== 422) {
+        return [];
+    }
+
+    try {
+        const body = (await response.json()) as { errors?: Record<string, unknown> };
+
+        return Object.keys(body.errors ?? {});
+    } catch {
+        return [];
     }
 }
 
@@ -153,5 +172,52 @@ export async function unlinkLine(): Promise<void> {
 
     if (!response.ok) {
         throw new ApiError(response.status, 'Could not unlink the LINE account.');
+    }
+}
+
+/**
+ * Ask for a password reset link by email. The answer is the same whether or not the address has an account.
+ */
+export async function requestPasswordReset(email: string): Promise<void> {
+    await prepareCsrfCookie();
+
+    const response = await send('/api/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+    });
+
+    if (!response.ok) {
+        throw new ApiError(response.status, 'Could not request a password reset.', await rejectedFields(response));
+    }
+}
+
+export type PasswordResetInput = {
+    token: string;
+    email: string;
+    password: string;
+    passwordConfirmation: string;
+};
+
+/**
+ * Set a new password with the token from the reset link. A rejected link fails with the field `token`, a password
+ * that breaks the rules with the field `password`.
+ */
+export async function resetPassword(input: PasswordResetInput): Promise<void> {
+    await prepareCsrfCookie();
+
+    const response = await send('/api/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            token: input.token,
+            email: input.email,
+            password: input.password,
+            password_confirmation: input.passwordConfirmation,
+        }),
+    });
+
+    if (!response.ok) {
+        throw new ApiError(response.status, 'Could not reset the password.', await rejectedFields(response));
     }
 }

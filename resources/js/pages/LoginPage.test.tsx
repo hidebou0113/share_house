@@ -65,4 +65,13 @@ describe('LoginPage', () => {
         expect(screen.getByLabelText('メールアドレス')).toHaveAttribute('autocomplete', 'email');
         expect(screen.getByLabelText('パスワード')).toHaveAttribute('autocomplete', 'current-password');
     });
+
+    it('管理者のログイン画面の場合、管理者のパスワード再設定へのリンクを出すこと', () => {
+        render(<LoginPage portal="admin" onSignedIn={vi.fn()} />);
+
+        expect(screen.getByRole('link', { name: 'パスワードを忘れた場合' })).toHaveAttribute(
+            'href',
+            '/admin/forgot-password',
+        );
+    });
 });

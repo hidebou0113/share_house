@@ -309,4 +309,46 @@ describe('router', () => {
 
         expect(await screen.findByText('連携済み')).toBeInTheDocument();
     });
+
+    it('トークンが数字だけの再設定のリンクを開いた場合、トークンを文字列のまま送ること', async () => {
+        const fetchMock = stubApi({
+            ...signedOut,
+            'GET /sanctum/csrf-cookie': () => noContent(),
+            'POST /api/reset-password': () => noContent(),
+        });
+        renderAt('/resident/reset-password?token=12345&email=name%2Btag%40example.com');
+
+        fireEvent.change(await screen.findByLabelText('新しいパスワード'), { target: { value: 'new-password-2026' } });
+        fireEvent.change(screen.getByLabelText('新しいパスワード（確認）'), { target: { value: 'new-password-2026' } });
+        fireEvent.click(screen.getByRole('button', { name: 'パスワードを変更する' }));
+
+        await screen.findByRole('link', { name: 'ログイン画面へ' });
+        expect(fetchMock).toHaveBeenCalledWith(
+            '/api/reset-password',
+            expect.objectContaining({
+                body: JSON.stringify({
+                    token: '12345',
+                    email: 'name+tag@example.com',
+                    password: 'new-password-2026',
+                    password_confirmation: 'new-password-2026',
+                }),
+            }),
+        );
+    });
+
+    it('管理者のパスワード再設定の画面を開いた場合、メールアドレスの入力欄を出すこと', async () => {
+        stubApi(signedOut);
+        const router = renderAt('/admin/forgot-password');
+
+        expect(await screen.findByRole('heading', { name: 'パスワードの再設定' })).toBeInTheDocument();
+        expect(router.state.location.pathname).toBe('/admin/forgot-password');
+    });
+
+    it('連携トークンが短い数字だけの場合、文字列に戻して連携ページを出すこと', async () => {
+        stubApi(signedInAs(resident));
+
+        renderAt('/line/link?linkToken=12345');
+
+        expect(await screen.findByRole('button', { name: '連携する' })).toBeInTheDocument();
+    });
 });

@@ -14,9 +14,11 @@ import { HeaderLogOut, SidebarAccount } from './layouts/AccountActions';
 import { AppShell } from './layouts/AppShell';
 import { RootLayout } from './layouts/RootLayout';
 import type { NavigationItem } from './layouts/navigation';
-import { homePathFor, isOperator, type AuthStore } from './lib/auth';
+import { homePathFor, isOperator, PASSWORD_PAGES, type AuthStore } from './lib/auth';
 import type { LoginPortal } from './lib/api';
 import { AdminHomePage } from './pages/admin/AdminHomePage';
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
+import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { ResidentSchedulePage } from './pages/resident/ResidentSchedulePage';
 import { LineLinkRoutePage, LoginRoutePage, ResidentHomeRoutePage, SettingsRoutePage } from './pages/routePages';
 
@@ -83,6 +85,66 @@ function createLoginRoute(portal: LoginPortal) {
 const residentLoginRoute = createLoginRoute('resident');
 const adminLoginRoute = createLoginRoute('admin');
 
+/**
+ * Asks for the email address to send a password reset link to. Linked from each login page.
+ */
+function createForgotPasswordRoute(portal: LoginPortal) {
+    return createRoute({
+        getParentRoute: () => rootRoute,
+        path: PASSWORD_PAGES[portal].forgot,
+        component: () => <ForgotPasswordPage portal={portal} />,
+    });
+}
+
+type ResetPasswordSearch = {
+    token?: string;
+    email?: string;
+};
+
+
+/**
+ * Opened from the reset email with `?token=…&email=…`. Shown whether or not someone is signed in on this browser,
+ * because the link is for the account in the email.
+ */
+function createResetPasswordRoute(portal: LoginPortal) {
+    return createRoute({
+        getParentRoute: () => rootRoute,
+        path: PASSWORD_PAGES[portal].reset,
+        validateSearch: (search: Record<string, unknown>): ResetPasswordSearch => ({
+            token: queryText(search.token),
+            email: queryText(search.email),
+        }),
+        component: function ResetPasswordRoutePage() {
+            const { token, email } = resetRoutes[portal].useSearch();
+
+            return <ResetPasswordPage portal={portal} token={token} email={email} />;
+        },
+    });
+}
+
+const forgotPasswordRoutes = {
+    resident: createForgotPasswordRoute('resident'),
+    admin: createForgotPasswordRoute('admin'),
+};
+
+const resetRoutes = {
+    resident: createResetPasswordRoute('resident'),
+    admin: createResetPasswordRoute('admin'),
+};
+
+/**
+ * A query value as the exact text in the URL, or undefined when it is missing or empty.
+ * The router's URL decoder turns values such as `12345` or `true` into a number or boolean, but only when turning
+ * them back gives the same text, so `String()` restores the text exactly.
+ */
+function queryText(value: unknown): string | undefined {
+    if (typeof value === 'number' || typeof value === 'boolean') {
+        return String(value);
+    }
+
+    return typeof value === 'string' && value !== '' ? value : undefined;
+}
+
 type LineLinkSearch = {
     linkToken?: string;
 };
@@ -94,7 +156,7 @@ const lineLinkRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/line/link',
     validateSearch: (search: Record<string, unknown>): LineLinkSearch => ({
-        linkToken: typeof search.linkToken === 'string' && search.linkToken !== '' ? search.linkToken : undefined,
+        linkToken: queryText(search.linkToken),
     }),
     component: LineLinkRoutePage,
 });
@@ -174,6 +236,10 @@ const routeTree = rootRoute.addChildren([
     legacyLoginRoute,
     residentLoginRoute,
     adminLoginRoute,
+    forgotPasswordRoutes.resident,
+    forgotPasswordRoutes.admin,
+    resetRoutes.resident,
+    resetRoutes.admin,
     lineLinkRoute,
     residentRoute.addChildren([residentHomeRoute, residentScheduleRoute, residentSettingsRoute]),
     adminRoute.addChildren([adminHomeRoute]),
