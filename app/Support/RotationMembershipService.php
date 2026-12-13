@@ -8,6 +8,7 @@ use App\Models\RotationMembership;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Closure;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
@@ -38,6 +39,38 @@ class RotationMembershipService
         } catch (UniqueConstraintViolationException) {
             // Another join took the same position at the same time; nothing was saved.
             throw new RotationMembershipException('Another rotation change ran at the same time. Please try again.');
+        }
+    }
+
+    /**
+     * Save a new resident account and add it to the end of the rotation as one change, under the rotation lock.
+     *
+     * The lock is held until the transaction commits, so the weekly assignment cannot confirm the joining week
+     * between the check and the commit. `$then` runs inside the same transaction after the join.
+     *
+     * @param  (Closure(User, RotationMembership): void)|null  $then
+     *
+     * @throws RotationMembershipException
+     */
+    public function joinNewAccount(User $user, CarbonInterface $weekStart, ?Closure $then = null): RotationMembership
+    {
+        $weekStart = CarbonImmutable::parse($weekStart->toDateString());
+        $this->ensureMonday($weekStart);
+
+        try {
+            return $this->lock->run(fn (): RotationMembership => DB::transaction(function () use ($user, $weekStart, $then): RotationMembership {
+                $user->save();
+                $membership = $this->appendMembership($user, $weekStart);
+
+                if ($then !== null) {
+                    $then($user, $membership);
+                }
+
+                return $membership;
+            }));
+        } catch (UniqueConstraintViolationException $exception) {
+            // The email, or the position, was taken at the same moment; nothing was saved.
+            throw new RotationMembershipException('Another rotation change ran at the same time. Please try again.', previous: $exception);
         }
     }
 

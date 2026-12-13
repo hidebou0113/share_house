@@ -44,7 +44,10 @@ function ResidentRow({ resident, onResent }: { resident: AdminResident; onResent
                 <span>
                     {resident.rotation === null
                         ? '当番に入っていません'
-                        : `当番 ${resident.rotation.position}番目・${weekLabel(resident.rotation.starts_on)}から`}
+                        : `当番 ${resident.rotation.position}番目・${weekLabel(resident.rotation.starts_on)}から` +
+                          (resident.rotation.ends_on === null
+                              ? ''
+                              : `（${weekLabel(resident.rotation.ends_on)}で外れる）`)}
                 </span>
             </div>
             {resident.invitation !== null && (

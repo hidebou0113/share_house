@@ -20,8 +20,23 @@ class AccountInvitation
      */
     public function send(User $user): void
     {
-        $token = $this->broker()->createToken($user);
+        $this->notify($user, $this->createToken($user));
+    }
 
+    /**
+     * Record a new invitation token, replacing any earlier one. Once recorded the account counts as invited, so the
+     * invitation can be sent again even if emailing this one fails.
+     */
+    public function createToken(User $user): string
+    {
+        return $this->broker()->createToken($user);
+    }
+
+    /**
+     * Email the invitation link with a token from createToken().
+     */
+    public function notify(User $user, string $token): void
+    {
         $user->notify(new QueuedInvitation($token));
     }
 

@@ -71,6 +71,32 @@ class ResidentTest extends TestCase
         Notification::assertNothingSent();
     }
 
+    public function test_store_招待メールの送信に失敗した場合_招待中として残り送り直せること(): void
+    {
+        Notification::shouldReceive('send')->once()->andThrow(new \RuntimeException('mail queue is down'));
+
+        $this->withoutExceptionHandling();
+
+        try {
+            $this->storeResident();
+        } catch (\RuntimeException) {
+            // The account was committed before emailing failed.
+        }
+
+        $resident = User::query()->where('email', 'hanako@example.com')->sole();
+        $this->assertDatabaseHas('invitation_tokens', ['email' => $resident->email]);
+    }
+
+    public function test_index_当番から外れた住人の場合_当番をnullで返すこと(): void
+    {
+        $membership = RotationMembership::factory()->endedOn('2026-01-05')->create(['starts_on' => '2025-12-29']);
+
+        $this->actingAs($this->admin)
+            ->getJson('/api/admin/residents')
+            ->assertJsonPath('data.0.id', $membership->user_id)
+            ->assertJsonPath('data.0.rotation', null);
+    }
+
     public function test_store_入居日より前の週を指定した場合_422を返すこと(): void
     {
         $this->storeResident(['move_in_date' => '2026-01-20'])
