@@ -13,13 +13,15 @@ Artisan::command('inspire', function () {
 Schedule::command('rotation:assign')
     ->hourlyAt(5)
     ->timezone(JapanClock::TIMEZONE)
-    ->withoutOverlapping();
+    // A run that dies keeps its lock for 55 minutes only, so the next hourly run is not skipped.
+    ->withoutOverlapping(55);
 
 // A resident is resident through the move-out date, so their LINE account is unlinked the day after.
 Schedule::command('line:unlink-moved-out')
     ->dailyAt('00:15')
     ->timezone(JapanClock::TIMEZONE)
-    ->withoutOverlapping();
+    // Short expiry, so a run that dies does not hold the lock until the next day's run.
+    ->withoutOverlapping(60);
 
 // Reminders go out the evening before. Every 10 minutes until 22:50, so a retryable failure is retried
 // (DutyReminderSender::MAX_ATTEMPTS); the retry key keeps a reminder from being delivered twice.

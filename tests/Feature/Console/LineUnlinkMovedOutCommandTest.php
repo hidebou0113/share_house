@@ -54,5 +54,6 @@ class LineUnlinkMovedOutCommandTest extends TestCase
         $this->assertSame('15 0 * * *', $event->expression);
         $this->assertSame('Asia/Tokyo', $event->timezone);
         $this->assertTrue($event->withoutOverlapping);
+        $this->assertSame(60, $event->expiresAt);
     }
 }

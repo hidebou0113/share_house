@@ -50,4 +50,13 @@ class RotationAssignCommandTest extends TestCase
         $this->assertSame('5 * * * *', $event->expression);
         $this->assertSame('Asia/Tokyo', $event->timezone);
     }
+
+    public function test_schedule_実行中に止まった場合_重複防止のロックが次の実行より前に切れること(): void
+    {
+        $event = collect($this->app->make(Schedule::class)->events())
+            ->first(fn ($event): bool => str_contains($event->command, 'rotation:assign'));
+
+        $this->assertTrue($event->withoutOverlapping);
+        $this->assertSame(55, $event->expiresAt);
+    }
 }
