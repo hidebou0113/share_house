@@ -36,8 +36,8 @@ class GarbageTypeTest extends TestCase
         $this->assertSame('燃えるゴミ', GarbageType::Burnable->label());
     }
 
-    public function test_label_プラスチックゴミの場合_日本語の名前を返すこと(): void
+    public function test_label_プラスチックの日の場合_出せるものを並べた名前を返すこと(): void
     {
-        $this->assertSame('プラスチックゴミ', GarbageType::Plastic->label());
+        $this->assertSame('プラ・ペット・缶・瓶・ダンボール', GarbageType::Plastic->label());
     }
 }

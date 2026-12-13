@@ -7,7 +7,8 @@ use Carbon\CarbonInterface;
 /**
  * The kind of garbage collected on a collection day.
  *
- * Burnable garbage is collected on Tuesdays and Fridays, plastic garbage on Wednesdays.
+ * Burnable garbage is collected on Tuesdays and Fridays, plastic garbage on Wednesdays. On Wednesdays PET bottles,
+ * cans, bottles and cardboard go out too, so its label lists them (#107).
  * The duty of a collection day belongs to the assignee of the Monday-based week that contains it.
  */
 enum GarbageType: string
@@ -34,7 +35,7 @@ enum GarbageType: string
     {
         return match ($this) {
             self::Burnable => '燃えるゴミ',
-            self::Plastic => 'プラスチックゴミ',
+            self::Plastic => 'プラ・ペット・缶・瓶・ダンボール',
         };
     }
 }

@@ -35,7 +35,7 @@ class DutyNotifyCommandTest extends TestCase
 
         $this->artisan('duty:notify', ['--dry-run' => true])
             ->expectsOutputToContain('2026-01-07')
-            ->expectsOutputToContain('プラスチックゴミ')
+            ->expectsOutputToContain('プラ・ペット・缶・瓶・ダンボール')
             ->assertSuccessful();
     }
 
