@@ -5,6 +5,11 @@ export type AuthStore = {
     currentUser: () => Promise<CurrentUser | null>;
     signedIn: (user: CurrentUser) => void;
     signedOut: () => void;
+    /**
+     * Load the account again, for changes made outside this tab, such as linking LINE in the LINE app.
+     * When the load fails, the account already known is kept.
+     */
+    refresh: () => Promise<void>;
 };
 
 /**
@@ -30,6 +35,14 @@ export function createAuthStore(load: () => Promise<CurrentUser | null> = fetchC
         },
         signedOut() {
             current = Promise.resolve(null);
+        },
+        async refresh() {
+            try {
+                const user = await load();
+                current = Promise.resolve(user);
+            } catch {
+                // Keep showing what is known; the next navigation or return to the tab tries again.
+            }
         },
     };
 }

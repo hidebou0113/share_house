@@ -3,7 +3,6 @@ import {
     createRoute,
     createRouter,
     Link,
-    Outlet,
     parseSearchWith,
     redirect,
     stringifySearchWith,
@@ -13,6 +12,7 @@ import { CalendarDays, House, LayoutDashboard, Settings } from 'lucide-react';
 import { Notice } from './components/ui/Notice';
 import { HeaderLogOut, SidebarAccount } from './layouts/AccountActions';
 import { AppShell } from './layouts/AppShell';
+import { RootLayout } from './layouts/RootLayout';
 import type { NavigationItem } from './layouts/navigation';
 import { homePathFor, type AuthStore } from './lib/auth';
 import { AdminHomePage } from './pages/admin/AdminHomePage';
@@ -28,7 +28,7 @@ export type RouterContext = {
  */
 const rootRoute = createRootRouteWithContext<RouterContext>()({
     beforeLoad: async ({ context }) => ({ user: await context.auth.currentUser() }),
-    component: Outlet,
+    component: RootLayout,
     errorComponent: () => (
         <main id="main" className="mx-auto w-full max-w-sm px-4 py-12">
             <Notice tone="danger">画面を読み込めませんでした。時間をおいてページを再読み込みしてください。</Notice>

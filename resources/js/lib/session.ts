@@ -1,5 +1,5 @@
 import { useNavigate, useRouteContext, useRouter } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { logOut, unlinkLine, type CurrentUser } from './api';
 
 /**
@@ -88,4 +88,29 @@ export function lineFriendUrl(): string | undefined {
     const url: unknown = import.meta.env.VITE_LINE_FRIEND_URL;
 
     return typeof url === 'string' && url.startsWith('https://') ? url : undefined;
+}
+
+/**
+ * Load the signed-in account again whenever the tab becomes visible, so the pages show changes made elsewhere,
+ * such as a LINE link completed in the LINE app, or a session that ended.
+ */
+export function useRefreshUserOnReturn() {
+    const { auth } = useRouteContext({ from: '__root__' });
+    const router = useRouter();
+
+    useEffect(() => {
+        async function handleVisibilityChange() {
+            if (document.visibilityState !== 'visible') {
+                return;
+            }
+
+            await auth.refresh();
+            await router.invalidate();
+        }
+
+        const listener = () => void handleVisibilityChange();
+        document.addEventListener('visibilitychange', listener);
+
+        return () => document.removeEventListener('visibilitychange', listener);
+    }, [auth, router]);
 }

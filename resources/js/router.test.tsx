@@ -247,4 +247,16 @@ describe('router', () => {
         expect(await screen.findByText('未連携')).toBeInTheDocument();
         expect(fetchMock).toHaveBeenCalledWith('/api/resident/line-link', expect.objectContaining({ method: 'DELETE' }));
     });
+
+    it('LINEアプリで連携してからタブに戻った場合、連携済みの表示に変わること', async () => {
+        let linked = false;
+        stubApi({ 'GET /api/me': () => json(200, { data: { ...resident, line_linked: linked } }) });
+        renderAt('/resident/settings');
+        await screen.findByText('未連携');
+
+        linked = true;
+        document.dispatchEvent(new Event('visibilitychange'));
+
+        expect(await screen.findByText('連携済み')).toBeInTheDocument();
+    });
 });
