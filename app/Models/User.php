@@ -75,7 +75,7 @@ class User extends Authenticatable
     /**
      * Determine whether the user is a resident on a Japanese calendar date.
      *
-     * Administrator accounts are operators, not residents, so they are never residents.
+     * The master and administrator accounts are operators, not residents, so they are never residents.
      */
     public function isResidentOn(CarbonInterface $date): bool
     {
