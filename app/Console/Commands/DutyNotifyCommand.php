@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Support\DutyReminderPlanner;
+use App\Support\DutyReminderSender;
 use Carbon\CarbonInterface;
 use Illuminate\Console\Command;
 
@@ -26,13 +27,10 @@ class DutyNotifyCommand extends Command
     /**
      * Execute the console command.
      */
-    public function handle(DutyReminderPlanner $planner): int
+    public function handle(DutyReminderPlanner $planner, DutyReminderSender $sender): int
     {
         if (! $this->option('dry-run')) {
-            // Sending through LINE is added later; until then only the dry run is available.
-            $this->components->error('Sending is not available yet. Run with --dry-run.');
-
-            return self::FAILURE;
+            return $this->send($sender);
         }
 
         $plan = $planner->planForTomorrow();
@@ -58,6 +56,31 @@ class DutyNotifyCommand extends Command
             ? 'No'
             : 'Yes'.($plan->skip->reason === null ? '' : ' ('.$plan->skip->reason.')'));
         $this->components->twoColumnDetail('Would send', $plan->shouldSend() ? 'Yes' : 'No');
+
+        return self::SUCCESS;
+    }
+
+    /**
+     * Send tomorrow's reminder and report how it stands. A failed reminder does not fail the command, because the
+     * record keeps the reason and the next run must not be blocked.
+     */
+    private function send(DutyReminderSender $sender): int
+    {
+        $notification = $sender->sendForTomorrow();
+
+        if ($notification === null) {
+            $this->line('No reminder to send for tomorrow.');
+
+            return self::SUCCESS;
+        }
+
+        $this->components->twoColumnDetail('Collection date', $notification->collection_date->toDateString());
+        $this->components->twoColumnDetail('Status', $notification->status->value);
+        $this->components->twoColumnDetail('Attempts', (string) $notification->attempts);
+
+        if ($notification->last_error !== null) {
+            $this->components->twoColumnDetail('Last error', $notification->last_error);
+        }
 
         return self::SUCCESS;
     }
