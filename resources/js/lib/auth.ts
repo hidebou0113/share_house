@@ -48,8 +48,15 @@ export function createAuthStore(load: () => Promise<CurrentUser | null> = fetchC
 }
 
 /**
- * The first page of each kind of account.
+ * Whether the account has administrator powers: an administrator or the master account.
+ */
+export function isOperator(user: CurrentUser): boolean {
+    return user.role === 'master' || user.role === 'admin';
+}
+
+/**
+ * The first page of each kind of account. The master account uses the administrator pages.
  */
 export function homePathFor(user: CurrentUser): '/admin' | '/resident' {
-    return user.role === 'admin' ? '/admin' : '/resident';
+    return isOperator(user) ? '/admin' : '/resident';
 }

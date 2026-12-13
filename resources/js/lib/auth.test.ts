@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { admin, resident } from '../test/fakeApi';
+import { admin, master, resident } from '../test/fakeApi';
 import { createAuthStore, homePathFor } from './auth';
 
 describe('createAuthStore', () => {
@@ -61,5 +61,9 @@ describe('homePathFor', () => {
 
     it('住人の場合、/residentを返すこと', () => {
         expect(homePathFor(resident)).toBe('/resident');
+    });
+
+    it('マスターの場合、/adminを返すこと', () => {
+        expect(homePathFor(master)).toBe('/admin');
     });
 });

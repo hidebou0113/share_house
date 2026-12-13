@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { describe, expect, it } from 'vitest';
 import { createAuthStore } from './lib/auth';
 import { createAppRouter } from './router';
-import { admin, json, noContent, resident, stubApi } from './test/fakeApi';
+import { admin, json, master, noContent, resident, stubApi } from './test/fakeApi';
 
 function renderAt(path: string) {
     const router = createAppRouter(createAuthStore(), createMemoryHistory({ initialEntries: [path] }));
@@ -66,6 +66,15 @@ describe('router', () => {
         stubApi(signedInAs(admin));
 
         const router = renderAt('/resident/schedule');
+
+        await screen.findByText('管理者の画面は準備中です');
+        expect(router.state.location.pathname).toBe('/admin');
+    });
+
+    it('マスターが管理者の画面を開いた場合、管理者のホームを表示すること', async () => {
+        stubApi(signedInAs(master));
+
+        const router = renderAt('/admin');
 
         await screen.findByText('管理者の画面は準備中です');
         expect(router.state.location.pathname).toBe('/admin');

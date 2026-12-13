@@ -50,6 +50,18 @@ class UserFactory extends Factory
     }
 
     /**
+     * Indicate that the user is the master account, which has administrator powers and adds administrators.
+     */
+    public function master(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => UserRole::Master,
+            'move_in_date' => null,
+            'move_out_date' => null,
+        ]);
+    }
+
+    /**
      * Indicate that the user has linked a LINE account.
      */
     public function lineLinked(): static

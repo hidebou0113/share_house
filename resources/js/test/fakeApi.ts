@@ -11,6 +11,16 @@ export const resident: CurrentUser = {
     line_linked: false,
 };
 
+export const master: CurrentUser = {
+    id: 3,
+    name: 'マスター',
+    email: 'master@example.com',
+    role: 'master',
+    move_in_date: null,
+    move_out_date: null,
+    line_linked: false,
+};
+
 export const admin: CurrentUser = {
     id: 2,
     name: '管理者',

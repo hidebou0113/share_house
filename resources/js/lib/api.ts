@@ -1,4 +1,4 @@
-export type UserRole = 'admin' | 'resident';
+export type UserRole = 'master' | 'admin' | 'resident';
 
 export type CurrentUser = {
     id: number;

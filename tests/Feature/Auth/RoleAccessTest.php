@@ -75,6 +75,30 @@ class RoleAccessTest extends TestCase
         $this->getJson('/api/admin/probe')->assertNoContent();
     }
 
+    public function test_admin_マスターの場合_利用できること(): void
+    {
+        $this->logIn(User::factory()->master()->create(['password' => self::PASSWORD]));
+
+        $this->getJson('/api/admin/probe')->assertNoContent();
+    }
+
+    public function test_resident_マスターの場合_403を返すこと(): void
+    {
+        $this->logIn(User::factory()->master()->create(['password' => self::PASSWORD]));
+
+        $this->getJson('/api/resident/probe')->assertForbidden();
+    }
+
+    public function test_masterGate_マスターの場合_許可すること(): void
+    {
+        $this->assertTrue(Gate::forUser(User::factory()->master()->make())->allows('master'));
+    }
+
+    public function test_masterGate_管理者の場合_拒否すること(): void
+    {
+        $this->assertFalse(Gate::forUser(User::factory()->admin()->make())->allows('master'));
+    }
+
     public function test_admin_住人の場合_403を返すこと(): void
     {
         $this->logIn($this->createResident());

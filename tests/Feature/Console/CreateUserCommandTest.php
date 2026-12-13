@@ -18,7 +18,7 @@ class CreateUserCommandTest extends TestCase
         $this->artisan('app:create-user')
             ->expectsQuestion('Name', 'Resident')
             ->expectsQuestion('Email', 'RESIDENT@EXAMPLE.COM')
-            ->expectsChoice('Role', 'resident', ['admin', 'resident'])
+            ->expectsChoice('Role', 'resident', ['master', 'admin', 'resident'])
             ->expectsQuestion('Move-in date (YYYY-MM-DD)', '2026-01-05')
             ->expectsQuestion('Password', 'a-secure-password')
             ->expectsQuestion('Confirm password', 'a-secure-password')
@@ -41,7 +41,7 @@ class CreateUserCommandTest extends TestCase
         $this->artisan('app:create-user')
             ->expectsQuestion('Name', 'Admin')
             ->expectsQuestion('Email', 'admin@example.com')
-            ->expectsChoice('Role', 'admin', ['admin', 'resident'])
+            ->expectsChoice('Role', 'admin', ['master', 'admin', 'resident'])
             ->doesntExpectOutputToContain('Move-in date')
             ->expectsQuestion('Password', 'a-secure-password')
             ->expectsQuestion('Confirm password', 'a-secure-password')
@@ -55,12 +55,41 @@ class CreateUserCommandTest extends TestCase
         $this->assertNull($user->move_out_date);
     }
 
+    public function test_createUser_マスターの情報を入力した場合_入居日を聞かずにマスターを作成すること(): void
+    {
+        $this->artisan('app:create-user')
+            ->expectsQuestion('Name', 'Master')
+            ->expectsQuestion('Email', 'master@example.com')
+            ->expectsChoice('Role', 'master', ['master', 'admin', 'resident'])
+            ->doesntExpectOutputToContain('Move-in date')
+            ->expectsQuestion('Password', 'a-secure-password')
+            ->expectsQuestion('Confirm password', 'a-secure-password')
+            ->expectsOutputToContain('User created successfully.')
+            ->assertSuccessful();
+
+        $this->assertSame(UserRole::Master, User::query()->sole()->role);
+    }
+
+    public function test_createUser_マスターがすでにいる場合_2つ目のマスターを作成しないこと(): void
+    {
+        User::factory()->master()->create();
+
+        $this->artisan('app:create-user')
+            ->expectsQuestion('Name', 'Second master')
+            ->expectsQuestion('Email', 'second-master@example.com')
+            ->expectsChoice('Role', 'master', ['master', 'admin', 'resident'])
+            ->expectsOutputToContain('A master account already exists.')
+            ->assertFailed();
+
+        $this->assertSame(1, User::query()->where('role', 'master')->count());
+    }
+
     public function test_createUser_住人で入居日が空の場合_ユーザーを作成しないこと(): void
     {
         $this->artisan('app:create-user')
             ->expectsQuestion('Name', 'Resident')
             ->expectsQuestion('Email', 'resident@example.com')
-            ->expectsChoice('Role', 'resident', ['admin', 'resident'])
+            ->expectsChoice('Role', 'resident', ['master', 'admin', 'resident'])
             ->expectsQuestion('Move-in date (YYYY-MM-DD)', '')
             ->expectsQuestion('Password', 'a-secure-password')
             ->expectsQuestion('Confirm password', 'a-secure-password')
@@ -78,7 +107,7 @@ class CreateUserCommandTest extends TestCase
         $this->artisan('app:create-user')
             ->expectsQuestion('Name', 'Another Resident')
             ->expectsQuestion('Email', 'RESIDENT@EXAMPLE.COM')
-            ->expectsChoice('Role', 'resident', ['admin', 'resident'])
+            ->expectsChoice('Role', 'resident', ['master', 'admin', 'resident'])
             ->expectsQuestion('Move-in date (YYYY-MM-DD)', '2026-02-02')
             ->expectsQuestion('Password', 'another-password')
             ->expectsQuestion('Confirm password', 'another-password')
@@ -92,7 +121,7 @@ class CreateUserCommandTest extends TestCase
         $this->artisan('app:create-user')
             ->expectsQuestion('Name', 'Resident')
             ->expectsQuestion('Email', 'resident@example.com')
-            ->expectsChoice('Role', 'resident', ['admin', 'resident'])
+            ->expectsChoice('Role', 'resident', ['master', 'admin', 'resident'])
             ->expectsQuestion('Move-in date (YYYY-MM-DD)', '2026-02-30')
             ->expectsQuestion('Password', 'a-secure-password')
             ->expectsQuestion('Confirm password', 'a-secure-password')
@@ -106,7 +135,7 @@ class CreateUserCommandTest extends TestCase
         $this->artisan('app:create-user')
             ->expectsQuestion('Name', 'Resident')
             ->expectsQuestion('Email', 'resident@example.com')
-            ->expectsChoice('Role', 'resident', ['admin', 'resident'])
+            ->expectsChoice('Role', 'resident', ['master', 'admin', 'resident'])
             ->expectsQuestion('Move-in date (YYYY-MM-DD)', '2026-02-02')
             ->expectsQuestion('Password', 'short')
             ->expectsQuestion('Confirm password', 'different')
