@@ -53,8 +53,10 @@ export function ResetPasswordPage({ portal, token, email }: ResetPasswordPagePro
 
     if (token === undefined || email === undefined) {
         return (
-            <PasswordPageLayout title="新しいパスワードの設定">
-                <Notice tone="danger">リンクが正しくありません。メールのリンクをもう一度開くか、再設定のリンクを送り直してください。</Notice>
+            <PasswordPageLayout portal={portal} title="新しいパスワードの設定">
+                <Notice tone="danger">
+                    リンクが正しくありません。メールのリンクをもう一度開くか、再設定のリンクを送り直してください。
+                </Notice>
                 <a href={pages.forgot} className="self-center text-sm text-primary underline">
                     再設定のリンクを送る
                 </a>
@@ -71,7 +73,12 @@ export function ResetPasswordPage({ portal, token, email }: ResetPasswordPagePro
         setFailure(null);
 
         try {
-            await resetPassword({ token: resetToken, email: resetEmail, password, passwordConfirmation });
+            await resetPassword({
+                token: resetToken,
+                email: resetEmail,
+                password,
+                passwordConfirmation,
+            });
             setDone(true);
         } catch (caught) {
             setFailure(failureOf(caught));
@@ -82,7 +89,7 @@ export function ResetPasswordPage({ portal, token, email }: ResetPasswordPagePro
 
     if (done) {
         return (
-            <PasswordPageLayout title="新しいパスワードの設定">
+            <PasswordPageLayout portal={portal} title="新しいパスワードの設定">
                 <Notice tone="success">パスワードを変更しました。新しいパスワードでログインしてください。</Notice>
                 <a href={pages.login} className="self-center text-sm text-primary underline">
                     ログイン画面へ
@@ -92,7 +99,7 @@ export function ResetPasswordPage({ portal, token, email }: ResetPasswordPagePro
     }
 
     return (
-        <PasswordPageLayout title="新しいパスワードの設定">
+        <PasswordPageLayout portal={portal} title="新しいパスワードの設定">
             <form className="flex flex-col gap-5" onSubmit={(event) => void handleSubmit(event)} noValidate>
                 {failure !== null && <Notice tone="danger">{MESSAGES[failure]}</Notice>}
                 <Field label="新しいパスワード" hint={PASSWORD_RULE}>
@@ -115,7 +122,7 @@ export function ResetPasswordPage({ portal, token, email }: ResetPasswordPagePro
                         onChange={(event) => setPasswordConfirmation(event.target.value)}
                     />
                 </Field>
-                <Button type="submit" disabled={submitting}>
+                <Button type="submit" variant={portal === 'admin' ? 'operator' : 'primary'} disabled={submitting}>
                     {submitting ? '変更しています…' : 'パスワードを変更する'}
                 </Button>
             </form>

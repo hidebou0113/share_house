@@ -2,7 +2,7 @@ import type { ButtonHTMLAttributes } from 'react';
 import { cn } from '../../lib/cn';
 import { disabledLook, focusRing } from './focusRing';
 
-type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'operator';
 type ButtonSize = 'sm' | 'md';
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -15,6 +15,8 @@ const variantClasses: Record<ButtonVariant, string> = {
     secondary: 'border border-border-strong bg-surface text-text-primary hover:bg-background',
     ghost: 'bg-transparent text-text-primary hover:bg-primary-light hover:text-primary-hover',
     danger: 'bg-danger text-white hover:bg-danger-hover',
+    /** The main action on the pages of the master and administrator accounts. */
+    operator: 'bg-operator text-white hover:bg-operator-hover',
 };
 
 const sizeClasses: Record<ButtonSize, string> = {

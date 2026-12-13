@@ -12,6 +12,7 @@ import { CalendarDays, House, LayoutDashboard, Settings } from 'lucide-react';
 import { Notice } from './components/ui/Notice';
 import { HeaderLogOut, SidebarAccount } from './layouts/AccountActions';
 import { AppShell } from './layouts/AppShell';
+import { OperatorBanner } from './layouts/OperatorBanner';
 import { RootLayout } from './layouts/RootLayout';
 import type { NavigationItem } from './layouts/navigation';
 import { homePathFor, isOperator, PASSWORD_PAGES, type AuthStore } from './lib/auth';
@@ -221,7 +222,12 @@ const adminRoute = createRoute({
         }
     },
     component: () => (
-        <AppShell items={adminNavigation} sidebarFooter={<SidebarAccount />} headerAction={<HeaderLogOut />} />
+        <AppShell
+            items={adminNavigation}
+            sidebarFooter={<SidebarAccount />}
+            headerAction={<HeaderLogOut />}
+            banner={<OperatorBanner />}
+        />
     ),
 });
 

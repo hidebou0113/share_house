@@ -53,4 +53,10 @@ describe('Button', () => {
 
         expect(screen.getByRole('button')).toHaveClass('bg-danger', 'hover:bg-danger-hover');
     });
+
+    it('operatorを指定した場合、管理者用の濃い色の見た目になること', () => {
+        render(<Button variant="operator">ログイン</Button>);
+
+        expect(screen.getByRole('button')).toHaveClass('bg-operator', 'text-white', 'hover:bg-operator-hover');
+    });
 });

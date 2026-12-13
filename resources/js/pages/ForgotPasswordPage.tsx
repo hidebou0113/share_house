@@ -50,7 +50,7 @@ export function ForgotPasswordPage({ portal }: { portal: LoginPortal }) {
 
     if (sent) {
         return (
-            <PasswordPageLayout title="パスワードの再設定">
+            <PasswordPageLayout portal={portal} title="パスワードの再設定">
                 <Notice tone="success">
                     入力したメールアドレスが登録されている場合は、再設定のリンクを送りました。メールを確認してください。リンクの有効期限は60分です。
                 </Notice>
@@ -60,7 +60,7 @@ export function ForgotPasswordPage({ portal }: { portal: LoginPortal }) {
     }
 
     return (
-        <PasswordPageLayout title="パスワードの再設定">
+        <PasswordPageLayout portal={portal} title="パスワードの再設定">
             <p className="text-sm text-text-secondary">
                 登録しているメールアドレスを入力してください。パスワードを再設定するためのリンクを送ります。
             </p>
@@ -76,7 +76,7 @@ export function ForgotPasswordPage({ portal }: { portal: LoginPortal }) {
                         onChange={(event) => setEmail(event.target.value)}
                     />
                 </Field>
-                <Button type="submit" disabled={submitting}>
+                <Button type="submit" variant={portal === 'admin' ? 'operator' : 'primary'} disabled={submitting}>
                     {submitting ? '送信しています…' : '再設定のリンクを送る'}
                 </Button>
             </form>
