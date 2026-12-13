@@ -92,4 +92,17 @@ command, so one bad day never blocks the next. No queue is used: the command
 sends synchronously.
 
 A row left `pending` after the evening is never retried, because each run only
-handles tomorrow; `duty:status` (#54) shows such rows.
+handles tomorrow; `duty:status` shows such rows.
+
+## Schedule and checking results
+
+`duty:notify` runs every 10 minutes from 20:00 to 22:50 Japan time
+(`routes/console.php`, `withoutOverlapping`): 18 runs, enough for
+`MAX_ATTEMPTS` retries. A run that finds the reminder already sent or failed
+does nothing.
+
+No alert is sent to the administrator in v0.1. Failures are logged as warnings,
+and `duty:status {--limit=10}` lists the recent reminders: collection date,
+garbage type, recipient, status, attempts, sent time (Japan time), and the last
+error. A reminder still `pending` on or after its collection day is shown as
+`pending (not sent)`, because it was never delivered and will not be retried.
