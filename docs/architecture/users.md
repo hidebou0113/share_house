@@ -53,6 +53,12 @@ Date fields represent Japanese calendar dates and do not contain a timezone.
 Code that asks whether a person is currently resident must first obtain today's
 date in `Asia/Tokyo`, then pass that date to `User::isResidentOn()`.
 
+## LINE user ID
+
+`line_user_id` is the LINE account that receives the user's duty reminders. It is
+nullable and unique, and is set through LINE's account linking. See
+[LINE account linking](line-account-linking.md).
+
 ## Roles and protected attributes
 
 The PHP `UserRole` enum gives application code a type-safe role value. The

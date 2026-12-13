@@ -50,6 +50,16 @@ class UserFactory extends Factory
     }
 
     /**
+     * Indicate that the user has linked a LINE account.
+     */
+    public function lineLinked(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'line_user_id' => 'U'.bin2hex(random_bytes(16)),
+        ]);
+    }
+
+    /**
      * Indicate that the model's email address should be unverified.
      */
     public function unverified(): static
