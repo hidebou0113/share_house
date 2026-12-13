@@ -55,6 +55,13 @@ export function isOperator(user: CurrentUser): boolean {
 }
 
 /**
+ * The login page of each kind of account.
+ */
+export function loginPathFor(user: CurrentUser): '/admin/login' | '/resident/login' {
+    return isOperator(user) ? '/admin/login' : '/resident/login';
+}
+
+/**
  * The first page of each kind of account. The master account uses the administrator pages.
  */
 export function homePathFor(user: CurrentUser): '/admin' | '/resident' {

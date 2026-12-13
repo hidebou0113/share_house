@@ -19,7 +19,7 @@ function stubLogin(status: number) {
 describe('LoginPage', () => {
     it('メールアドレスかパスワードが違う場合、どちらが違うかを言わないエラーを表示すること', async () => {
         stubLogin(422);
-        render(<LoginPage onSignedIn={vi.fn()} />);
+        render(<LoginPage portal="resident" onSignedIn={vi.fn()} />);
 
         submit();
 
@@ -28,7 +28,7 @@ describe('LoginPage', () => {
 
     it('試行回数の上限を超えた場合、しばらく待つよう表示すること', async () => {
         stubLogin(429);
-        render(<LoginPage onSignedIn={vi.fn()} />);
+        render(<LoginPage portal="resident" onSignedIn={vi.fn()} />);
 
         submit();
 
@@ -41,7 +41,7 @@ describe('LoginPage', () => {
                 throw new TypeError('Network request failed.');
             },
         });
-        render(<LoginPage onSignedIn={vi.fn()} />);
+        render(<LoginPage portal="resident" onSignedIn={vi.fn()} />);
 
         submit();
 
@@ -52,7 +52,7 @@ describe('LoginPage', () => {
         stubApi({
             'GET /sanctum/csrf-cookie': () => new Promise<Response>(() => undefined),
         });
-        render(<LoginPage onSignedIn={vi.fn()} />);
+        render(<LoginPage portal="resident" onSignedIn={vi.fn()} />);
 
         submit();
 
@@ -60,7 +60,7 @@ describe('LoginPage', () => {
     });
 
     it('入力欄の場合、ブラウザの自動入力に対応する属性を持つこと', () => {
-        render(<LoginPage onSignedIn={vi.fn()} />);
+        render(<LoginPage portal="resident" onSignedIn={vi.fn()} />);
 
         expect(screen.getByLabelText('メールアドレス')).toHaveAttribute('autocomplete', 'email');
         expect(screen.getByLabelText('パスワード')).toHaveAttribute('autocomplete', 'current-password');

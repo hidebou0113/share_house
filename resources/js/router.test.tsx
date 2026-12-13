@@ -17,22 +17,49 @@ const signedOut = { 'GET /api/me': () => json(401, { message: 'Unauthenticated.'
 const signedInAs = (user: typeof resident) => ({ 'GET /api/me': () => json(200, { data: user }) });
 
 describe('router', () => {
-    it('未ログインで住人の画面を開いた場合、ログイン画面になること', async () => {
+    it('未ログインで住人の画面を開いた場合、住人のログイン画面になること', async () => {
         stubApi(signedOut);
 
         const router = renderAt('/resident');
 
-        expect(await screen.findByRole('heading', { name: 'ログイン' })).toBeInTheDocument();
-        expect(router.state.location.pathname).toBe('/login');
+        expect(await screen.findByRole('heading', { name: '住人のログイン' })).toBeInTheDocument();
+        expect(router.state.location.pathname).toBe('/resident/login');
     });
 
-    it('未ログインで管理者の画面を開いた場合、ログイン画面になること', async () => {
+    it('未ログインで管理者の画面を開いた場合、管理者のログイン画面になること', async () => {
         stubApi(signedOut);
 
         const router = renderAt('/admin');
 
-        await screen.findByRole('heading', { name: 'ログイン' });
-        expect(router.state.location.pathname).toBe('/login');
+        expect(await screen.findByRole('heading', { name: '管理者のログイン' })).toBeInTheDocument();
+        expect(router.state.location.pathname).toBe('/admin/login');
+    });
+
+    it('未ログインでトップを開いた場合、住人のログイン画面になること', async () => {
+        stubApi(signedOut);
+
+        const router = renderAt('/');
+
+        await screen.findByRole('heading', { name: '住人のログイン' });
+        expect(router.state.location.pathname).toBe('/resident/login');
+    });
+
+    it('以前のログイン画面のURLを開いた場合、住人のログイン画面になること', async () => {
+        stubApi(signedOut);
+
+        const router = renderAt('/login');
+
+        await screen.findByRole('heading', { name: '住人のログイン' });
+        expect(router.state.location.pathname).toBe('/resident/login');
+    });
+
+    it('ログイン済みの管理者が管理者のログイン画面を開いた場合、管理者のホームになること', async () => {
+        stubApi(signedInAs(admin));
+
+        const router = renderAt('/admin/login');
+
+        await screen.findByText('管理者の画面は準備中です');
+        expect(router.state.location.pathname).toBe('/admin');
     });
 
     it('ログイン済みの住人がトップを開いた場合、住人のホームになること', async () => {
@@ -47,7 +74,7 @@ describe('router', () => {
     it('ログイン済みの住人がログイン画面を開いた場合、住人のホームになること', async () => {
         stubApi(signedInAs(resident));
 
-        const router = renderAt('/login');
+        const router = renderAt('/resident/login');
 
         await screen.findByText('ホーム画面は準備中です');
         expect(router.state.location.pathname).toBe('/resident');
@@ -91,7 +118,7 @@ describe('router', () => {
                 return noContent();
             },
         });
-        const router = renderAt('/login');
+        const router = renderAt('/resident/login');
 
         fireEvent.change(await screen.findByLabelText('メールアドレス'), { target: { value: resident.email } });
         fireEvent.change(screen.getByLabelText('パスワード'), { target: { value: 'password' } });
@@ -101,7 +128,7 @@ describe('router', () => {
         expect(router.state.location.pathname).toBe('/resident');
         expect(fetchMock).toHaveBeenCalledWith(
             '/api/login',
-            expect.objectContaining({ body: JSON.stringify({ email: resident.email, password: 'password' }) }),
+            expect.objectContaining({ body: JSON.stringify({ email: resident.email, password: 'password', portal: 'resident' }) }),
         );
     });
 
@@ -116,7 +143,7 @@ describe('router', () => {
                 return noContent();
             },
         });
-        const router = renderAt('/login');
+        const router = renderAt('/admin/login');
 
         fireEvent.change(await screen.findByLabelText('メールアドレス'), { target: { value: admin.email } });
         fireEvent.change(screen.getByLabelText('パスワード'), { target: { value: 'password' } });
@@ -126,7 +153,7 @@ describe('router', () => {
         expect(router.state.location.pathname).toBe('/admin');
     });
 
-    it('設定画面でログアウトした場合、ログイン画面に戻ること', async () => {
+    it('住人が設定画面でログアウトした場合、住人のログイン画面に戻ること', async () => {
         stubApi({
             ...signedInAs(resident),
             'GET /sanctum/csrf-cookie': () => noContent(),
@@ -136,8 +163,22 @@ describe('router', () => {
 
         fireEvent.click(within(await screen.findByRole('main')).getByRole('button', { name: 'ログアウト' }));
 
-        await screen.findByRole('heading', { name: 'ログイン' });
-        expect(router.state.location.pathname).toBe('/login');
+        await screen.findByRole('heading', { name: '住人のログイン' });
+        expect(router.state.location.pathname).toBe('/resident/login');
+    });
+
+    it('管理者がログアウトした場合、管理者のログイン画面に戻ること', async () => {
+        stubApi({
+            ...signedInAs(admin),
+            'GET /sanctum/csrf-cookie': () => noContent(),
+            'POST /api/logout': () => noContent(),
+        });
+        const router = renderAt('/admin');
+
+        fireEvent.click(within(await screen.findByRole('banner')).getByRole('button', { name: 'ログアウト' }));
+
+        await screen.findByRole('heading', { name: '管理者のログイン' });
+        expect(router.state.location.pathname).toBe('/admin/login');
     });
 
     it('ログアウトに失敗した場合、エラーを表示して画面に留まること', async () => {

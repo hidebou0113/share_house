@@ -35,7 +35,7 @@ describe('logIn', () => {
             'GET /api/me': () => json(200, { data: resident }),
         });
 
-        await logIn(resident.email, 'password');
+        await logIn(resident.email, 'password', 'resident');
 
         const [, init] = fetchMock.mock.calls.find(([path]) => path === '/api/login') ?? [];
         expect(new Headers(init?.headers).get('X-XSRF-TOKEN')).toBe('token=with/chars');
@@ -48,7 +48,7 @@ describe('logIn', () => {
             'GET /api/me': () => json(200, { data: resident }),
         });
 
-        await logIn(resident.email, 'password');
+        await logIn(resident.email, 'password', 'resident');
 
         expect(fetchMock.mock.calls.map(([path]) => path)).toEqual(['/sanctum/csrf-cookie', '/api/login', '/api/me']);
     });

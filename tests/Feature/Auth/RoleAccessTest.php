@@ -136,6 +136,7 @@ class RoleAccessTest extends TestCase
         $this->postJson('/api/login', [
             'email' => $user->email,
             'password' => self::PASSWORD,
+            'portal' => $user->isAdmin() ? 'admin' : 'resident',
         ])->assertNoContent();
     }
 

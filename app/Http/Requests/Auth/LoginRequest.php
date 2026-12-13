@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Enums\LoginPortal;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class LoginRequest extends FormRequest
 {
@@ -30,14 +32,23 @@ class LoginRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, array<int, string>>
+     * @return array<string, array<int, mixed>>
      */
     public function rules(): array
     {
         return [
             'email' => ['required', 'string', 'email', 'max:255'],
             'password' => ['required', 'string', 'max:255'],
+            'portal' => ['required', Rule::enum(LoginPortal::class)],
         ];
+    }
+
+    /**
+     * Get the login page the request came from.
+     */
+    public function portal(): LoginPortal
+    {
+        return $this->enum('portal', LoginPortal::class);
     }
 
     /**
