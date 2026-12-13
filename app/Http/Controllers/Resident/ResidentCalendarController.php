@@ -46,14 +46,17 @@ class ResidentCalendarController extends Controller
         $firstWeek = $month->startOfWeek(CarbonInterface::MONDAY);
         $lastWeek = $month->endOfMonth()->startOfDay()->startOfWeek(CarbonInterface::MONDAY);
 
+        $weeks = $schedule->between($firstWeek, $lastWeek);
+        $colors = ResidentDashboardResource::colorsFor($weeks);
+
         return response()->json(['data' => [
             'month' => $month->format('Y-m'),
             'today' => $today->toDateString(),
             'min_month' => $minMonth,
             'max_month' => $maxMonth,
             'weeks' => array_map(
-                fn (ScheduledWeek $week): array => ResidentDashboardResource::week($week, $user),
-                $schedule->between($firstWeek, $lastWeek),
+                fn (ScheduledWeek $week): array => ResidentDashboardResource::week($week, $user, $colors),
+                $weeks,
             ),
         ]]);
     }

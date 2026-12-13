@@ -140,11 +140,12 @@ function Day({
  * The residents on duty this month, with their colors, so a color can be read back as a name.
  */
 function PeopleLegend({ weeks }: { weeks: DutyWeek[] }) {
-    const people = new Map<string, NonNullable<DutyWeek['assignee']>>();
+    // Each resident has their own color in a month, so the color identifies them even when two share a name.
+    const people = new Map<number, NonNullable<DutyWeek['assignee']>>();
 
     for (const week of weeks) {
-        if (week.assignee !== null && !people.has(week.assignee.name)) {
-            people.set(week.assignee.name, week.assignee);
+        if (week.assignee !== null && !people.has(week.assignee.color)) {
+            people.set(week.assignee.color, week.assignee);
         }
     }
 
@@ -156,7 +157,7 @@ function PeopleLegend({ weeks }: { weeks: DutyWeek[] }) {
         <ul aria-label="この月の当番" className="flex flex-wrap gap-2">
             {[...people.values()].map((person) => (
                 <li
-                    key={person.name}
+                    key={person.color}
                     className={cn(
                         'rounded-sm border-l-[3px] px-2 py-0.5 text-[13px]',
                         PERSON_CLASSES[person.color % PERSON_CLASSES.length],
