@@ -87,6 +87,17 @@ class AuthenticationTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_login_パスワードが誤っている場合_日本語のメッセージを返すこと(): void
+    {
+        $user = $this->createResident();
+
+        $this->postJson('/api/login', [
+            'email' => $user->email,
+            'password' => 'wrong-password',
+            'portal' => 'resident',
+        ])->assertJsonValidationErrors(['email' => 'メールアドレスまたはパスワードが正しくありません。']);
+    }
+
     public function test_login_退去日の当日の場合_ログインできること(): void
     {
         $user = $this->createResident([
